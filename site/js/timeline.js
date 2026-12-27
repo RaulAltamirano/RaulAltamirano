@@ -1,13 +1,21 @@
 /**
- * Pure scroll choreography & collision-free harbor fleet math.
+ * Pure scroll choreography & collision-free harbor fleet math (Round 3).
  * No DOM or Three.js dependencies so it runs directly under `node --test`.
+ *
+ * Composition guarantees:
+ * - Progress 0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 with the left 35%
+ *   kept completely open (calm misty sky & dark water) behind the hero title & lead.
+ * - Progress 1.0 glides northeast past the warehouse so the warehouse exits left,
+ *   leaving open dark water behind the Shipyard text while `tug-hero` & lighthouse frame right.
+ * - On narrow viewports (<= 680 px), progress 1.0 lifts the tugboat & lighthouse into the
+ *   upper half of the screen so the Shipyard text band below never covers the tugboat.
  */
 import { clamp, lerp, smoothstep } from './motion.js';
 
 /** Fixed harbor obstacles (2D XZ footprint in meters, Three.js coordinates). */
 export const HARBOR_OBSTACLES = [
   { id: 'faro', x: 0, z: 0, radius: 13.0 },
-  { id: 'nave', x: -23.0, z: 5.5, radius: 10.5 },
+  { id: 'nave', x: -21.5, z: 5.5, radius: 10.5 },
 ];
 
 /**
@@ -16,13 +24,13 @@ export const HARBOR_OBSTACLES = [
  */
 export const FLEET = [
   // Hero foreground tugboat (scroll descent target)
-  { id: 'tug-hero', mode: 'moored', x: -8.5, z: 21.5, yaw: 0.62, phase: 0.4, radius: 2.8 },
+  { id: 'tug-hero', mode: 'moored', x: -6.5, z: 20.5, yaw: 0.58, phase: 0.4, radius: 2.8 },
   // Eastern moored tugboat
   { id: 'tug-east', mode: 'moored', x: 14.5, z: 17.5, yaw: -0.78, phase: 1.9, radius: 2.8 },
   // Outer eastern patrol loop (strictly east of lighthouse & east moored boat)
-  { id: 'tug-patrol-e', mode: 'patrol', cx: 21.0, cz: -3.5, rx: 4.0, rz: 8.0, speed: 0.12, phase: 0.9, radius: 2.8 },
+  { id: 'tug-patrol-e', mode: 'patrol', cx: 21.0, cz: -3.5, rx: 3.6, rz: 7.5, speed: 0.14, phase: 0.9, radius: 2.8 },
   // Outer southern patrol loop (strictly south of moored boats)
-  { id: 'tug-patrol-s', mode: 'patrol', cx: 2.0, cz: 30.5, rx: 12.0, rz: 2.8, speed: -0.09, phase: 1.35, radius: 2.8 },
+  { id: 'tug-patrol-s', mode: 'patrol', cx: 3.5, cz: 29.5, rx: 11.0, rz: 2.6, speed: -0.11, phase: 1.35, radius: 2.8 },
 ];
 
 /** Exact XZ position & heading of a tugboat at time `t` (seconds). */
@@ -36,35 +44,39 @@ export function tugPoseAt(spec, t) {
     return {
       x,
       z,
-      y: 0.04 + Math.sin(t * 1.1 + spec.phase) * 0.06,
+      y: 0.04 + Math.sin(t * 1.15 + spec.phase) * 0.11,
       yaw: Math.atan2(dx, dz),
-      roll: Math.sin(t * 0.85 + spec.phase) * 0.022 + (spec.speed > 0 ? -0.015 : 0.015),
-      pitch: Math.cos(t * 1.05 + spec.phase) * 0.018,
+      roll: Math.sin(t * 0.92 + spec.phase) * 0.042 + (spec.speed > 0 ? -0.022 : 0.022),
+      pitch: Math.cos(t * 1.08 + spec.phase) * 0.032,
     };
   }
   return {
     x: spec.x,
     z: spec.z,
-    y: 0.04 + Math.sin(t * 0.95 + spec.phase) * 0.055,
-    yaw: spec.yaw,
-    roll: Math.sin(t * 0.78 + spec.phase) * 0.022,
-    pitch: Math.cos(t * 0.92 + spec.phase) * 0.016,
+    y: 0.04 + Math.sin(t * 1.02 + spec.phase) * 0.095,
+    yaw: spec.yaw + Math.sin(t * 0.42 + spec.phase) * 0.035,
+    roll: Math.sin(t * 0.84 + spec.phase) * 0.038,
+    pitch: Math.cos(t * 0.96 + spec.phase) * 0.028,
   };
 }
 
 /**
- * Camera keyframes for the unified Opening -> Shipyard scroll descent.
- * Progress 0.0 matches the Cycles still (`shipyard-hero.webp`) identically.
- * Progress 1.0 descends to an intimate low-angle close-up beside `tug-hero`
- * with the lighthouse rising behind it.
+ * Camera keyframes for the unified Opening -> Shipyard scroll descent (desktop).
+ * Progress 0.0 matches the Cycles still (`shipyard-hero.webp`) 1:1.
+ * Progress 1.0 looks northeast past the warehouse (warehouse exits frame left -> pure dark water
+ * behind the Shipyard card, complete hero tugboat & lighthouse rising cleanly on the right).
  */
 const BAY_KEYS = [
-  // 0.0: Wide establishing harbor panorama (matches Blender Cycles hero still 1:1)
-  { p: 0.0, cam: [-5.0, 22.0, 86.0], look: [-9.5, 10.2, 4.0], fov: 32.0 },
-  // 0.45: Mid-descent sweeping lower across the water toward the harbor basin
-  { p: 0.45, cam: [-13.5, 12.6, 56.0], look: [-7.2, 8.2, 10.5], fov: 33.5 },
-  // 1.0: Low-angle close-up gliding beside the complete foreground tugboat (`tug-hero`), framed cleanly right of text
-  { p: 1.0, cam: [-20.8, 4.9, 37.5], look: [-8.4, 4.5, 16.6], fov: 35.0 },
+  { p: 0.0, cam: [-15.5, 21.5, 98.0], look: [-16.5, 10.6, 4.0], fov: 31.5 },
+  { p: 0.48, cam: [-14.2, 12.2, 63.0], look: [-7.0, 7.6, 9.0], fov: 32.5 },
+  { p: 1.0, cam: [-14.0, 5.0, 36.0], look: [0.4, 5.2, 12.5], fov: 31.5 },
+];
+
+/** Dedicated portrait framing (<= 680 px) so the tugboat & lighthouse sit cleanly ABOVE the text band. */
+const NARROW_KEYS = [
+  { p: 0.0, cam: [-2.5, 22.0, 106.0], look: [-1.2, 9.2, 4.0], fov: 39.0 },
+  { p: 0.48, cam: [-9.0, 12.2, 66.0], look: [-3.2, 3.2, 11.5], fov: 40.5 },
+  { p: 1.0, cam: [-13.5, 5.8, 43.0], look: [-4.2, -2.8, 17.0], fov: 42.0 },
 ];
 
 /** Scroll position -> normalized progress across uneven stops, clamped at both ends. */
@@ -81,33 +93,27 @@ export function progressAt(scrollY, stops) {
 /** Progress (0..1) -> camera position, look target, and vertical FOV. */
 export function bayPoseAt(progress, isNarrow = false) {
   const p = clamp(progress, 0, 1);
-  let k0 = BAY_KEYS[0];
-  let k1 = BAY_KEYS[1];
-  if (p > BAY_KEYS[1].p) {
-    k0 = BAY_KEYS[1];
-    k1 = BAY_KEYS[2];
+  const keys = isNarrow ? NARROW_KEYS : BAY_KEYS;
+  let k0 = keys[0];
+  let k1 = keys[1];
+  if (p > keys[1].p) {
+    k0 = keys[1];
+    k1 = keys[2];
   }
   const span = Math.max(1e-5, k1.p - k0.p);
   const t = smoothstep((p - k0.p) / span);
 
-  const cam = [
-    lerp(k0.cam[0], k1.cam[0], t),
-    lerp(k0.cam[1], k1.cam[1], t),
-    lerp(k0.cam[2], k1.cam[2], t),
-  ];
-  const look = [
-    lerp(k0.look[0], k1.look[0], t),
-    lerp(k0.look[1], k1.look[1], t),
-    lerp(k0.look[2], k1.look[2], t),
-  ];
-  let fov = lerp(k0.fov, k1.fov, t);
-
-  // On narrow portrait viewports, widen vertical FOV and center look target gently on the lighthouse & hero tug
-  if (isNarrow) {
-    look[0] = lerp(-1.5, -5.8, t);
-    cam[2] += lerp(10.0, 5.5, t);
-    fov += 8.0;
-  }
-
-  return { cam, look, fov };
+  return {
+    cam: [
+      lerp(k0.cam[0], k1.cam[0], t),
+      lerp(k0.cam[1], k1.cam[1], t),
+      lerp(k0.cam[2], k1.cam[2], t),
+    ],
+    look: [
+      lerp(k0.look[0], k1.look[0], t),
+      lerp(k0.look[1], k1.look[1], t),
+      lerp(k0.look[2], k1.look[2], t),
+    ],
+    fov: lerp(k0.fov, k1.fov, t),
+  };
 }

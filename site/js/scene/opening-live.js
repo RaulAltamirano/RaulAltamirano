@@ -1,17 +1,20 @@
 /**
  * Lightweight immediate atmospheric motion layer over the pixel-matched
- * Cycles opening plate (`shipyard-hero.webp`), keeping first-view transfer
- * well under 1 MB across all viewports while delivering silky Gaussian-soft
- * volumetric Fresnel motion from millisecond 100 until Three.js crossfades in.
+ * Cycles opening plate (`shipyard-hero.webp`), delivering a soft Gaussian
+ * volumetric Fresnel sweep + lantern breath during first paint until the live
+ * Three.js bay takes over automatically on idle (or staying active cleanly
+ * under Save-Data / low-end devices).
+ *
+ * Round 3 fix: removed the clipped water ellipse completely so there is ZERO
+ * dark oval edge behind the hero title.
  */
 
 const IMG_W = 1600;
 const IMG_H = 1000;
-const LANTERN_U = 0.6239;
-const LANTERN_V = 0.3431;
-const HORIZON_V = 0.280;
+const LANTERN_U = 0.6877;
+const LANTERN_V = 0.3683;
 
-function mapCoverPoint(u, v, vw, vh, objX = 0.56, objY = 0.44) {
+function mapCoverPoint(u, v, vw, vh, objX = 0.5, objY = 0.5) {
   const scale = Math.max(vw / IMG_W, vh / IMG_H);
   const rw = IMG_W * scale;
   const rh = IMG_H * scale;
@@ -20,7 +23,6 @@ function mapCoverPoint(u, v, vw, vh, objX = 0.56, objY = 0.44) {
   return { x: ox + u * rw, y: oy + v * rh, scale };
 }
 
-/** Pre-renders a single ultra-soft Gaussian-blurred volumetric beam sprite (zero hard wedge lines!). */
 function createSoftBeamSprite() {
   const sw = 640;
   const sh = 260;
@@ -32,11 +34,11 @@ function createSoftBeamSprite() {
 
   const cy = sh * 0.5;
   g.save();
-  g.filter = 'blur(22px)';
+  g.filter = 'blur(24px)';
   const grad = g.createLinearGradient(24, cy, sw - 20, cy);
-  grad.addColorStop(0.0, 'rgba(255, 228, 174, 0.62)');
+  grad.addColorStop(0.0, 'rgba(255, 228, 174, 0.64)');
   grad.addColorStop(0.24, 'rgba(235, 170, 86, 0.34)');
-  grad.addColorStop(0.62, 'rgba(216, 148, 68, 0.11)');
+  grad.addColorStop(0.62, 'rgba(216, 148, 68, 0.10)');
   grad.addColorStop(1.0, 'rgba(216, 148, 68, 0)');
   g.fillStyle = grad;
   g.beginPath();
@@ -81,37 +83,36 @@ export function createOpeningAtmosphere(canvas, { isPaused, getObjectPosition })
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
 
-    const [objX, objY] = getObjectPosition ? getObjectPosition() : [0.56, 0.44];
+    const [objX, objY] = getObjectPosition ? getObjectPosition() : [0.5, 0.5];
     const lp = mapCoverPoint(LANTERN_U, LANTERN_V, w, h, objX, objY);
-    const hz = mapCoverPoint(0.5, HORIZON_V, w, h, objX, objY);
 
-    // Seamless 16-second sinusoidal sweep across the coastal mist
-    const cycle = (time / 16.0) * Math.PI * 2;
+    // Seamless 18-second full-phase Fresnel sweep across the misty sky
+    const cycle = (time / 18.0) * Math.PI * 2;
     const sweep = Math.sin(cycle);
-    const baseAngle = Math.PI + 0.06 + sweep * 0.22;
+    const baseAngle = Math.PI + 0.05 + sweep * 0.24;
     const beamLen = Math.max(w, h) * 0.72;
     const beamH = beamLen * (260 / 640);
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
 
-    // 1. Primary ultra-soft Gaussian volumetric Fresnel beam
+    // Primary ultra-soft Gaussian volumetric Fresnel beam
     ctx.save();
     ctx.translate(lp.x, lp.y);
     ctx.rotate(baseAngle);
-    ctx.globalAlpha = 0.76 + 0.16 * Math.cos(cycle);
+    ctx.globalAlpha = 0.74 + 0.18 * Math.cos(cycle);
     ctx.drawImage(beamSprite, -beamLen * 0.04, -beamH * 0.5, beamLen, beamH);
     ctx.restore();
 
-    // 2. Subtle counter-beam on the opposite side of the lens
+    // Counter-beam on the opposite side of the lens
     ctx.save();
     ctx.translate(lp.x, lp.y);
     ctx.rotate(baseAngle + Math.PI);
-    ctx.globalAlpha = 0.34;
+    ctx.globalAlpha = 0.36;
     ctx.drawImage(beamSprite, -beamLen * 0.03, -beamH * 0.38, beamLen * 0.65, beamH * 0.76);
     ctx.restore();
 
-    // 3. Warm breathing Fresnel lantern core halo
+    // Warm breathing Fresnel lantern core halo
     const breath = 0.84 + 0.16 * Math.sin(cycle * 2.0);
     const haloR = 54 * lp.scale;
     const hGrad = ctx.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, haloR);
@@ -123,44 +124,6 @@ export function createOpeningAtmosphere(canvas, { isPaused, getObjectPosition })
     ctx.arc(lp.x, lp.y, haloR, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Synchronized warm amber reflection & breathing coastal swell below the horizon
-    const waterTop = Math.max(hz.y + 4, h * 0.25);
-    const reflX = lp.x - (0.18 + 0.15 * sweep) * w;
-    const reflY = waterTop + (h - waterTop) * 0.36;
-    const rRx = w * 0.34;
-    const rRy = (h - waterTop) * 0.22;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, waterTop, w, h - waterTop);
-    ctx.clip();
-
-    const wGrad = ctx.createRadialGradient(reflX, reflY, 0, reflX, reflY, rRx);
-    wGrad.addColorStop(0.0, `rgba(232, 164, 80, ${0.15 * breath})`);
-    wGrad.addColorStop(0.55, `rgba(216, 152, 74, ${0.055 * breath})`);
-    wGrad.addColorStop(1.0, 'rgba(216, 152, 74, 0)');
-    ctx.fillStyle = wGrad;
-    ctx.beginPath();
-    ctx.ellipse(reflX, reflY, rRx, rRy, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle slow-drifting silver/amber coastal swell shimmer
-    for (let i = 0; i < 12; i++) {
-      const f = i / 11;
-      const y = waterTop + (h - waterTop) * (0.08 + 0.82 * (f * f));
-      const drift = Math.sin(time * (0.52 + (i % 4) * 0.14) + i * 2.1) * (22 + f * 32);
-      const x = (w * (0.16 + ((i * 37) % 70) / 100)) + drift;
-      const rw = (34 + f * 108) * (0.72 + 0.28 * Math.sin(time * 0.8 + i));
-      const rh = 1.1 + f * 1.8;
-      const alpha = (0.03 + 0.04 * (0.5 + 0.5 * Math.sin(time * 0.85 + i * 1.7))) * (1.0 - f * 0.35);
-      ctx.fillStyle = i % 3 === 0
-        ? `rgba(235, 174, 96, ${alpha.toFixed(3)})`
-        : `rgba(215, 206, 192, ${(alpha * 0.8).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
     ctx.restore();
   }
 

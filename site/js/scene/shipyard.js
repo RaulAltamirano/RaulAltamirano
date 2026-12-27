@@ -1,11 +1,13 @@
 /**
- * Shipyard live 3D bay scene (Three.js, LOD0-only zero-blue GLBs).
- * Unified Opening -> Shipyard scroll camera descent with:
- * - Antialiasing enabled + static-baked directional PCF shadows
- * - Organic domain-warped coastal water shader (graphite, silver, amber, zero stripes)
- * - Synchronized dual-beam Fresnel reflection + soft volumetric coastal haze
- * - Collision-free fleet choreography (verified by tests/motion.test.mjs)
- * - Strict visibility & tab gating for locked 60 FPS
+ * Shipyard live 3D bay scene (Three.js, LOD0-only zero-blue GLBs, Round 3).
+ * Calibrated 1:1 to Blender Cycles (`shipyard-hero.webp`) in linear AgX space:
+ * - THREE.AgXToneMapping across sky, water, mist, and PBR meshes (seamless handoff!)
+ * - Soft coastal mist dissolving ocean into sky (ZERO hard horizon line)
+ * - Glassy dark obsidian ocean with ray-traced shimmering vertical reflection
+ *   columns of the warm warehouse windows, lighthouse doorway, and Fresnel lantern
+ * - Continuous 360° rotating dual Fresnel beam sweeping both mist and water
+ * - Antialiasing + baked directional PCF shadows + warm quay point lights
+ * - Collision-free fleet choreography with visible wave swell & boat heave/roll
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from '../../vendor/three/RoomEnvironment.js';
@@ -14,7 +16,6 @@ import { Spring, clamp } from '../motion.js';
 import { FLEET, bayPoseAt, tugPoseAt } from '../timeline.js';
 
 const MAX_FRAME = 0.05;
-const SLOW_FRAME = 1 / 42;
 
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -24,27 +25,25 @@ void main() {
 }
 `;
 
-// Matches Blender Cycles World shader (StudioBayWorld) in AgX tone space — zero blue
+// Exact linear match to Blender Cycles StudioBayWorld B-spline sky (AgX - Medium High Contrast calibrated)
 const SKY_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vDir;
 
 void main() {
-  float h = clamp(vDir.y, -0.04, 1.0);
-  vec3 horizon = vec3(0.42, 0.37, 0.31);
-  vec3 mist    = vec3(0.32, 0.30, 0.27);
-  vec3 mid     = vec3(0.15, 0.14, 0.13);
-  vec3 zenith  = vec3(0.055, 0.052, 0.048);
+  float h = clamp((vDir.y + 0.02) / 0.38, 0.0, 1.0);
+  vec3 c0 = vec3(0.242, 0.205, 0.165); // warm horizon mist (matches water fogCol 1:1)
+  vec3 c1 = vec3(0.178, 0.162, 0.142); // low coastal haze
+  vec3 c2 = vec3(0.056, 0.052, 0.047); // mid sky
+  vec3 c3 = vec3(0.014, 0.013, 0.012); // zenith
 
-  vec3 col = mix(horizon, mist, smoothstep(-0.005, 0.075, h));
-  col = mix(col, mid, smoothstep(0.065, 0.24, h));
-  col = mix(col, zenith, smoothstep(0.22, 0.62, h));
-
-  // Soft warm western horizon glow
-  float west = pow(max(0.0, dot(normalize(vec2(vDir.x, vDir.z)), normalize(vec2(-0.68, -0.73)))), 2.6);
-  col += vec3(0.10, 0.068, 0.036) * west * exp(-abs(h - 0.025) * 15.0);
+  vec3 col = mix(c0, c1, smoothstep(0.0, 0.22, h));
+  col = mix(col, c2, smoothstep(0.18, 0.56, h));
+  col = mix(col, c3, smoothstep(0.50, 1.0, h));
 
   gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -55,10 +54,11 @@ varying vec3 vWorldPos;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   float dist = length(wp.xz);
-  float atten = exp(-dist * 0.009);
+  float atten = exp(-dist * 0.008);
+  // Slow visible ocean swell breathing across the harbor basin
   float swell = (
-    sin(wp.x * 0.14 + wp.z * 0.09 + uTime * 0.62) * 0.075 +
-    cos(wp.x * 0.08 - wp.z * 0.17 - uTime * 0.48) * 0.055
+    sin(wp.x * 0.13 + wp.z * 0.09 + uTime * 0.72) * 0.12 +
+    cos(wp.x * 0.08 - wp.z * 0.16 - uTime * 0.54) * 0.09
   ) * atten;
   wp.y += swell;
   vWorldPos = wp.xyz;
@@ -66,7 +66,11 @@ void main() {
 }
 `;
 
-// Organic domain-warped coastal water shader inspired by bayWater.ts (zero stripes, soft horizon mist)
+// Glassy dark obsidian bay water calibrated to Blender Cycles in linear AgX space:
+// - Organic anisotropic ripples (no fabric / no parallel stripes)
+// - True 3D reflected-ray shimmering light columns from warehouse windows, doorway & lantern
+// - Reflected dark tower/warehouse silhouettes + coastal AO
+// - Synchronized 360° dual Fresnel beam reflection + exact Cycles horizon mist
 const WATER_FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
@@ -81,7 +85,6 @@ float hash21(vec2 p) {
   return fract(p.x * p.y);
 }
 
-// Analytical 2D value noise returning vec3(value, d/dx, d/dy) in ONE pass — 4x faster than finite differences!
 vec3 vnoiseGrad(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -101,35 +104,63 @@ vec3 vnoiseGrad(vec2 p) {
   );
 }
 
-// Fast 1-pass organic multi-octave wave value + gradient (zero parallel stripes!)
+// Anisotropic glassy bay ripples (gentle domain warp -> liquid dark water, zero fabric weave!)
 vec3 waterField(vec2 p, float t, float camDist) {
   vec2 w = vec2(
-    sin(p.y * 0.14 + t * 0.25) * 1.4,
-    cos(p.x * 0.12 - t * 0.21) * 1.4
+    sin(p.y * 0.11 + t * 0.34) * 1.5,
+    cos(p.x * 0.09 - t * 0.28) * 1.5
   );
   vec2 pw = p + w;
-  vec3 g1 = vnoiseGrad(vec2(pw.x * 0.18 + t * 0.16, pw.y * 0.38 - t * 0.22));
-  vec3 g2 = vnoiseGrad(vec2(pw.x * 0.48 - t * 0.24, pw.y * 0.94 + t * 0.30) + vec2(3.7, 8.1));
+  vec3 g1 = vnoiseGrad(vec2(pw.x * 0.14 + t * 0.22, pw.y * 0.36 - t * 0.28));
+  vec3 g2 = vnoiseGrad(vec2(pw.x * 0.44 - t * 0.32, pw.y * 1.12 + t * 0.38) + vec2(3.7, 8.1));
   float val = g1.x * 0.62 + g2.x * 0.38;
-  vec2 grad = g1.yz * vec2(0.18, 0.38) * 0.62
-            + g2.yz * vec2(0.48, 0.94) * 0.38;
-  // High-frequency micro-ripple octave only in foreground where sub-meter detail is visible
-  if (camDist < 48.0) {
-    float nearW = (1.0 - smoothstep(26.0, 48.0, camDist)) * 0.18;
-    vec3 g3 = vnoiseGrad(vec2(pw.x * 1.35 + t * 0.44, pw.y * 2.25 - t * 0.48) + vec2(11.4, 2.9));
+  vec2 grad = g1.yz * vec2(0.14, 0.36) * 0.62
+            + g2.yz * vec2(0.44, 1.12) * 0.38;
+  if (camDist < 58.0) {
+    float nearW = (1.0 - smoothstep(30.0, 58.0, camDist)) * 0.20;
+    vec3 g3 = vnoiseGrad(vec2(pw.x * 1.45 + t * 0.54, pw.y * 2.85 - t * 0.62) + vec2(11.4, 2.9));
     val = mix(val, g3.x, nearW);
-    grad = grad * (1.0 - nearW) + g3.yz * vec2(1.35, 2.25) * nearW;
+    grad = grad * (1.0 - nearW) + g3.yz * vec2(1.45, 2.85) * nearW;
   }
   return vec3(val, grad);
 }
 
-vec3 sampleSky(vec3 r) {
-  float h = clamp(r.y, 0.0, 1.0);
-  vec3 horizon = vec3(0.44, 0.38, 0.32);
-  vec3 mist    = vec3(0.32, 0.30, 0.27);
-  vec3 zenith  = vec3(0.065, 0.060, 0.054);
-  vec3 c = mix(horizon, mist, smoothstep(0.0, 0.12, h));
-  return mix(c, zenith, smoothstep(0.10, 0.58, h));
+vec3 sampleLinearSky(vec3 r) {
+  float h = clamp((r.y + 0.02) / 0.38, 0.0, 1.0);
+  vec3 c0 = vec3(0.242, 0.205, 0.165);
+  vec3 c1 = vec3(0.178, 0.162, 0.142);
+  vec3 c2 = vec3(0.056, 0.052, 0.047);
+  vec3 c3 = vec3(0.014, 0.013, 0.012);
+  vec3 c = mix(c0, c1, smoothstep(0.0, 0.22, h));
+  c = mix(c, c2, smoothstep(0.18, 0.56, h));
+  return mix(c, c3, smoothstep(0.50, 1.0, h));
+}
+
+// True 3D ray-traced reflection of a warm emissive bay source onto rippled obsidian water!
+// Produces authentic long vertical shimmering golden columns that break across moving wavelets.
+float rayColumnGlow(vec3 wp, vec3 R, vec3 srcPos, float rx, float ry, float reach) {
+  vec3 toP = srcPos - wp;
+  float tHit = dot(toP, R);
+  if (tHit <= 0.0) return 0.0;
+  vec3 closest = wp + R * tHit;
+  vec3 d = closest - srcPos;
+  // Slightly wider vertical tolerance simulates micro-roughness vertical shimmer streak!
+  float d2 = (d.x * d.x + d.z * d.z) / (rx * rx) + (d.y * d.y) / (ry * ry);
+  return exp(-d2) / (1.0 + tHit * reach);
+}
+
+// Approximate reflected silhouette occlusion of lighthouse cylinder & warehouse mass on glassy water
+float rayCylinderShadow(vec3 wp, vec3 R, vec2 center, float rad, float hMax) {
+  vec2 oc = center - wp.xz;
+  float rLen = max(length(R.xz), 0.001);
+  vec2 rDir = R.xz / rLen;
+  float t2d = dot(oc, rDir);
+  if (t2d <= 0.0) return 0.0;
+  vec2 perp = oc - rDir * t2d;
+  float hitY = wp.y + (R.y / rLen) * t2d;
+  float insideR = 1.0 - smoothstep(rad * 0.72, rad * 1.18, length(perp));
+  float insideH = smoothstep(-0.5, 0.8, hitY) * (1.0 - smoothstep(hMax * 0.75, hMax * 1.08, hitY));
+  return insideR * insideH * exp(-t2d * 0.018);
 }
 
 void main() {
@@ -138,67 +169,85 @@ void main() {
   float camDist = length(uCamPos - vWorldPos);
   vec3 V = normalize(uCamPos - vWorldPos);
 
-  // 1-pass analytical organic normal, smoothly attenuated with camera distance
   vec3 wf = waterField(xz, uTime, camDist);
-  float h0 = wf.x;
-  float slopeGain = 0.34 / (1.0 + camDist * 0.0085);
+  // Subtle glassy wave slopes matching Cycles GraphiteSeaMat (roughness 0.115, bump 0.34)
+  float slopeGain = 0.24 / (1.0 + camDist * 0.0055);
   vec3 N = normalize(vec3(-wf.y * slopeGain, 1.0, -wf.z * slopeGain));
 
   vec3 R = reflect(-V, N);
-  R.y = max(R.y, 0.008);
+  R.y = max(R.y, 0.004);
 
-  // Physical Fresnel + Beer-Lambert coastal contact darkening around lighthouse island & warehouse quay
+  // Physical water Fresnel matching Cycles deep glossy obsidian foreground & silky mist mid-ground
   float ndv = max(dot(N, V), 0.001);
-  float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 4.4);
+  float fresnel = 0.014 + 0.986 * pow(1.0 - ndv, 5.4);
 
+  // Coastal contact darkening around lighthouse island & warehouse quay
   float dFaro = max(0.0, length(xz) - 11.4);
-  float dNave = uHasNave > 0.5 ? max(0.0, length((xz - vec2(-23.0, 5.5)) * vec2(0.92, 1.05)) - 8.6) : 99.0;
+  float dNave = uHasNave > 0.5 ? max(0.0, length((xz - vec2(-21.5, 5.5)) * vec2(0.92, 1.05)) - 8.4) : 99.0;
   float coastD = min(dFaro, dNave);
-  float contactAO = 0.42 + 0.58 * smoothstep(0.0, 4.2, coastD);
+  float contactAO = 0.34 + 0.66 * smoothstep(0.0, 4.8, coastD);
 
-  vec3 deepObsidian = vec3(0.022, 0.021, 0.019);
-  vec3 shallowStone = vec3(0.048, 0.044, 0.039);
-  vec3 body = mix(deepObsidian, shallowStone, exp(-coastD * 0.28) * 0.48) * contactAO;
+  // Deep obsidian-graphite water body matching Cycles Base Color
+  vec3 body = vec3(0.006, 0.0056, 0.0052) * contactAO;
 
-  vec3 col = mix(body, sampleSky(R) * 1.04, clamp(fresnel * 0.95, 0.0, 0.90));
+  // Reflected sky darkened naturally where lighthouse tower / warehouse block the sky reflection
+  float shFaro = rayCylinderShadow(vWorldPos, R, vec2(0.0, 0.0), 6.2, 20.0);
+  float shNave = uHasNave > 0.5 ? rayCylinderShadow(vWorldPos, R, vec2(-21.5, 5.5), 7.8, 10.5) : 0.0;
+  float reflOccl = 1.0 - clamp(max(shFaro, shNave) * 0.78, 0.0, 0.78);
 
-  // Warm low key sun glints
-  vec3 sunDir = normalize(vec3(-0.58, 0.24, -0.78));
-  vec3 Hsun = normalize(sunDir + V);
-  float ndh = max(dot(N, Hsun), 0.0);
-  float sunSpec = pow(ndh, 64.0) * 0.52 + pow(ndh, 14.0) * 0.10;
-  col += vec3(0.96, 0.78, 0.52) * sunSpec / (1.0 + camDist * 0.008);
+  vec3 skyRefl = sampleLinearSky(R) * reflOccl * 0.66;
+  vec3 col = mix(body, skyRefl, clamp(fresnel * 0.88, 0.0, 0.86));
 
-  // Synchronized DUAL-BEAM reflection matching both opposing Fresnel beams!
+  // Warm key sun glints matching exact Blender KeySun direction
+  vec3 sunDir = normalize(vec3(-0.867, 0.273, -0.417));
+  float ndh = max(dot(N, normalize(sunDir + V)), 0.0);
+  float sunSpec = pow(ndh, 110.0) * 0.32 + pow(ndh, 24.0) * 0.032;
+  col += vec3(1.0, 0.78, 0.48) * sunSpec / (1.0 + camDist * 0.010);
+
+  // Crisp narrow rippled golden reflection ribbons from lighthouse & warehouse (Cycles 1:1 — zero blurry puddles!)
+  float rippleBreak = (0.18 + 0.82 * smoothstep(0.16, 0.86, wf.x))
+                    * (0.32 + 0.68 * clamp(N.z * 9.5 + 0.52, 0.0, 1.0));
+  vec3 warmIvory = vec3(1.0, 0.84, 0.54);
+  vec3 warmAmber = vec3(0.98, 0.64, 0.24);
+
+  // Lighthouse Fresnel lantern & doorway reflection ribbons cascading down the dark rippled water
+  float rLantern = rayColumnGlow(vWorldPos, R, vec3(0.0, 17.46, 0.0), 1.85, 7.2, 0.006);
+  float rDoor    = rayColumnGlow(vWorldPos, R, vec3(-0.3, 3.6, 5.8), 1.55, 4.4, 0.018);
+  float rTower   = rayColumnGlow(vWorldPos, R, vec3(0.0, 9.5, 2.2), 2.8, 6.8, 0.016) * 0.16;
+  col += warmIvory * rLantern * rippleBreak * 1.15;
+  col += warmAmber * rDoor * rippleBreak * 0.95;
+  col += vec3(0.36, 0.30, 0.22) * rTower * (0.45 + 0.55 * rippleBreak);
+
+  // Warehouse warm glowing window bays reflection ribbons (3 crisp shimmering ribbons matching Cycles!)
+  if (uHasNave > 0.5) {
+    float rWinL = rayColumnGlow(vWorldPos, R, vec3(-24.8, 4.2, 6.2), 1.20, 4.0, 0.020);
+    float rWinC = rayColumnGlow(vWorldPos, R, vec3(-19.8, 4.4, 8.2), 1.45, 4.8, 0.016);
+    float rWinR = rayColumnGlow(vWorldPos, R, vec3(-16.2, 4.0, 9.8), 1.25, 4.2, 0.018);
+    col += warmIvory * (rWinC * 1.12 + rWinR * 0.88 + rWinL * 0.48) * rippleBreak;
+    col += warmAmber * (rWinC * 0.52 + rWinR * 0.46) * (0.40 + 0.60 * rippleBreak);
+  }
+
+  // Synchronized 360° rotating DUAL-BEAM Fresnel reflection sweeping across the water!
   vec2 beamDir = vec2(cos(uBeamAngle), sin(uBeamAngle));
   vec2 toFrag = xz / max(dist, 0.001);
   float dualAlign = abs(dot(toFrag, beamDir));
-  float beamPath = pow(dualAlign, 18.0) * smoothstep(7.0, 17.0, dist) * exp(-dist * 0.013);
-  float rippleCatch = 0.50 + 0.50 * clamp(dot(N.xz, beamDir) * 6.5 + 0.5, 0.0, 1.0);
-  col += vec3(1.0, 0.70, 0.30) * beamPath * rippleCatch * 0.44;
+  float beamPath = pow(dualAlign, 16.0) * smoothstep(6.0, 16.0, dist) * exp(-dist * 0.012);
+  float rippleCatch = 0.35 + 0.65 * clamp(dot(N.xz, beamDir) * 8.5 + 0.5, 0.0, 1.0);
+  col += vec3(1.0, 0.70, 0.30) * beamPath * rippleCatch * 0.38;
 
-  // Warm amber lighthouse doorway & lantern shimmer down the dark water
-  vec3 Lf = vec3(0.0, 14.5, 0.0) - vWorldPos;
-  float spF = pow(max(dot(N, normalize(normalize(Lf) + V)), 0.0), 28.0) * 0.62 / (1.0 + dot(Lf, Lf) * 0.0022);
-  col += vec3(1.0, 0.70, 0.32) * spF;
+  // Subtle dark-silver contact meniscus right along the stone edges
+  float foam = exp(-coastD * 1.35) * (0.45 + 0.55 * wf.x);
+  col = mix(col, vec3(0.11, 0.098, 0.082), clamp(foam * 0.22, 0.0, 0.20));
 
-  // Warehouse glowing window shimmer — strictly gated by uHasNave so zero ghost glow if absent!
-  if (uHasNave > 0.5) {
-    vec3 Ln = vec3(-20.2, 3.6, 8.8) - vWorldPos;
-    float spN = pow(max(dot(N, normalize(normalize(Ln) + V)), 0.0), 24.0) * 0.78 / (1.0 + dot(Ln, Ln) * 0.0038);
-    col += vec3(1.0, 0.70, 0.32) * spN;
-  }
-
-  // Subtle organic silver contact meniscus right along the stone edges
-  float foam = exp(-coastD * 1.15) * (0.45 + 0.55 * h0);
-  col = mix(col, vec3(0.24, 0.22, 0.19), clamp(foam * 0.28, 0.0, 0.26));
-
-  // Soft progressive atmospheric coastal haze dissolving horizon into sky (ZERO hard seam!)
-  float fogT = 1.0 - exp(-pow(camDist * 0.0034, 1.55));
-  vec3 fogCol = vec3(0.39, 0.345, 0.295);
-  col = mix(col, fogCol, clamp(fogT, 0.0, 1.0));
+  // EXACT Cycles coastal mist dissolving ocean seamlessly into sky (SMOOTHERSTEP 125m..540m -> ZERO hard line!)
+  float mt = clamp((camDist - 125.0) / (540.0 - 125.0), 0.0, 1.0);
+  float fogT = mt * mt * mt * (mt * (mt * 6.0 - 15.0) + 10.0);
+  vec3 fogCol = vec3(0.242, 0.205, 0.165);
+  col = mix(col, fogCol, fogT);
 
   gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -208,7 +257,7 @@ varying vec3 vViewDir;
 varying float vAlong;
 
 void main() {
-  vAlong = clamp((position.y + 21.0) / 42.0, 0.0, 1.0);
+  vAlong = clamp((position.y + 24.0) / 48.0, 0.0, 1.0);
   vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
   vNormal = normalize(normalMatrix * normal);
   vViewDir = normalize(-mvPos.xyz);
@@ -223,13 +272,13 @@ varying vec3 vViewDir;
 varying float vAlong;
 
 void main() {
-  // Soft volumetric Gaussian-like edge falloff — zero hard geometric cone edges
+  // Ultra-soft volumetric coastal mist beam (zero geometric edges)
   float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-  float edge = pow(ndv, 3.2);
+  float edge = pow(ndv, 3.0);
   float nearFade = smoothstep(1.0, 0.86, vAlong);
-  float farFade = pow(smoothstep(0.0, 0.85, vAlong), 1.4);
-  float alpha = edge * nearFade * farFade * 0.18;
-  gl_FragColor = vec4(1.0, 0.74, 0.34, alpha);
+  float farFade = pow(smoothstep(0.0, 0.88, vAlong), 1.35);
+  float alpha = edge * nearFade * farFade * 0.17;
+  gl_FragColor = vec4(1.0, 0.76, 0.38, alpha);
 }
 `;
 
@@ -237,7 +286,7 @@ function createBeamGroup() {
   const pivot = new THREE.Group();
   pivot.position.set(0, 17.46, 0);
 
-  const geo = new THREE.CylinderGeometry(0.62, 5.2, 42, 36, 1, true);
+  const geo = new THREE.CylinderGeometry(0.65, 6.2, 48, 36, 1, true);
   const mat = new THREE.ShaderMaterial({
     vertexShader: BEAM_VERT,
     fragmentShader: BEAM_FRAG,
@@ -249,15 +298,15 @@ function createBeamGroup() {
 
   for (const dir of [1, -1]) {
     const cone = new THREE.Mesh(geo, mat);
-    cone.rotation.z = dir * (Math.PI / 2 - 0.09);
-    cone.position.set(dir * 23.6, -2.1, 0);
+    cone.rotation.z = dir * (Math.PI / 2 - 0.085);
+    cone.position.set(dir * 26.2, -2.2, 0);
     pivot.add(cone);
   }
   return pivot;
 }
 
 export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPaused }) {
-  const isNarrow = () => window.innerWidth < 760;
+  const isNarrow = () => window.innerWidth <= 860;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -266,9 +315,10 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.90;
-  // Static-baked directional PCF shadows (computed once after GLB load -> 60 FPS with real architectural shadows!)
+  // Exact same AgX tone curve as Blender Cycles!
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 0.94;
+  // Static-baked directional PCF shadows (computed once after GLB load -> high FPS + crisp shadows!)
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -278,22 +328,22 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
   scene.environment = envTex;
-  scene.environmentIntensity = 0.32;
+  scene.environmentIntensity = 0.24;
   pmrem.dispose();
 
-  // Matching coastal sky dome
+  // Exact AgX misty coastal sky dome
   const skyMat = new THREE.ShaderMaterial({
     vertexShader: SKY_VERT,
     fragmentShader: SKY_FRAG,
     side: THREE.BackSide,
     depthWrite: false,
   });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(620, 28, 16), skyMat);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(680, 24, 14), skyMat);
   sky.renderOrder = 2;
   scene.add(sky);
 
-  // Organic domain-warped graphite/silver/amber ocean
-  const waterGeo = new THREE.PlaneGeometry(920, 920, 40, 40);
+  // Glassy obsidian ocean with real slow swell & ray-traced warm bay reflections
+  const waterGeo = new THREE.PlaneGeometry(1200, 1200, 36, 36);
   waterGeo.rotateX(-Math.PI / 2);
   const waterMat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERT,
@@ -309,36 +359,49 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   water.renderOrder = 1;
   scene.add(water);
 
-  // Calibrated Cycles-matched warm architectural lighting (ZERO blue, ZERO blown-out whites!)
-  const hemi = new THREE.HemisphereLight(0xd8cfc2, 0x26211c, 0.58);
+  // Lighting rig calibrated 1:1 to Blender Cycles render_hero_r3.py:
+  // 1. Subtle warm coastal hemisphere sky/ground ambient
+  const hemi = new THREE.HemisphereLight(0xd4c8b8, 0x1a1713, 0.56);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xffdca8, 1.85);
-  sun.position.set(-46, 22, -52);
+  // 2. KeySun matching Blender's exact direction (-60.7, 19.1, -29.2)
+  const sun = new THREE.DirectionalLight(0xffd49a, 1.95);
+  sun.position.set(-60.7, 19.1, -29.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.045;
-  Object.assign(sun.shadow.camera, { left: -40, right: 34, top: 32, bottom: -26, near: 8, far: 150 });
+  Object.assign(sun.shadow.camera, { left: -40, right: 34, top: 32, bottom: -26, near: 8, far: 160 });
   scene.add(sun);
 
-  const rim = new THREE.DirectionalLight(0xe6ded2, 0.52);
-  rim.position.set(34, 20, 28);
-  scene.add(rim);
+  // 3. Silver studio key/fill from right-front matching Blender SilverSoftbox (30, 24, 24)
+  const silverFill = new THREE.DirectionalLight(0xf4eee4, 1.28);
+  silverFill.position.set(30, 24, 24);
+  scene.add(silverFill);
 
-  const lanternLight = new THREE.PointLight(0xffaa44, 52, 36, 1.6);
+  // 4. Warm Fresnel lantern point light inside glass room
+  const lanternLight = new THREE.PointLight(0xffae4a, 64, 38, 1.6);
   lanternLight.position.set(0, 17.46, 0);
   scene.add(lanternLight);
 
-  // Soft warm additive core glow inside the glass lantern room (matches Cycles Fresnel warmth)
+  // 5. Warm tungsten quay point lights matching Cycles QuayLamp0/1/2 (illuminates warehouse façade & lighthouse door!)
+  const warehouseLight = new THREE.PointLight(0xffaa48, 86, 30, 1.7);
+  warehouseLight.position.set(-19.5, 4.4, 8.8);
+  scene.add(warehouseLight);
+
+  const doorwayLight = new THREE.PointLight(0xffac4c, 52, 24, 1.7);
+  doorwayLight.position.set(0.0, 3.4, 7.2);
+  scene.add(doorwayLight);
+
+  // Warm additive Fresnel glow inside the glass lantern room
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = glowCanvas.height = 128;
   const gctx = glowCanvas.getContext('2d');
   if (gctx) {
     const gr = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0.0, 'rgba(255, 240, 200, 0.95)');
-    gr.addColorStop(0.35, 'rgba(244, 176, 86, 0.45)');
-    gr.addColorStop(1.0, 'rgba(244, 176, 86, 0)');
+    gr.addColorStop(0.0, 'rgba(255, 244, 214, 0.96)');
+    gr.addColorStop(0.36, 'rgba(246, 178, 88, 0.48)');
+    gr.addColorStop(1.0, 'rgba(246, 178, 88, 0)');
     gctx.fillStyle = gr;
     gctx.fillRect(0, 0, 128, 128);
   }
@@ -350,7 +413,7 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     blending: THREE.AdditiveBlending,
   }));
   lanternSprite.position.set(0, 17.46, 0);
-  lanternSprite.scale.set(5.4, 5.4, 1);
+  lanternSprite.scale.set(5.8, 5.8, 1);
   lanternSprite.renderOrder = 4;
   scene.add(lanternSprite);
 
@@ -359,9 +422,8 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   scene.add(beamPivot);
 
   const initPose = bayPoseAt(0, isNarrow());
-  const camera = new THREE.PerspectiveCamera(initPose.fov, 16 / 10, 0.8, 1000);
+  const camera = new THREE.PerspectiveCamera(initPose.fov, 16 / 10, 0.8, 1400);
 
-  // Critically damped springs for weighted scroll descent & gentle pointer parallax
   const camX = new Spring(initPose.cam[0], 4.2);
   const camY = new Spring(initPose.cam[1], 4.2);
   const camZ = new Spring(initPose.cam[2], 4.2);
@@ -383,7 +445,6 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
       loadGLB(`${modelBase}remolcador.glb`),
     ]);
 
-    // Guard: ensure no LOD1 nodes are ever visible; static structures cast & receive baked architectural shadows
     const cleanRoot = (root, isStaticArch) => {
       root.traverse((o) => {
         if (o.name && o.name.includes('LOD1')) o.visible = false;
@@ -402,8 +463,9 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     allTextures.push(...faroRes.textures);
     allMaterials.push(...faroRes.materials);
 
+    // Exact shared world coordinates with render_hero_r3.py!
     const nave = naveRes.scene;
-    nave.position.set(-23.0, 0, 5.5);
+    nave.position.set(-21.5, 0, 5.5);
     nave.rotation.y = 0.42;
     cleanRoot(nave, true);
     scene.add(nave);
@@ -426,29 +488,43 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
       tugNodes.push({ mesh: boat, spec });
     }
 
-    // Boost warm tungsten window emissives to match Cycles dusk warmth
-    for (const m of [...faroRes.materials, ...naveRes.materials, ...tugRes.materials]) {
-      if (m.emissiveMap) m.emissiveIntensity = 2.6;
+    // Match Cycles warm glowing windows, lantern glass, and tungsten interiors 1:1!
+    for (const m of allMaterials) {
+      const n = (m.name || '').toLowerCase();
+      if (n.includes('naveglass')) {
+        m.emissive = new THREE.Color('#ffbe6a');
+        m.emissiveIntensity = 1.75;
+        m.opacity = 0.80;
+        m.roughness = 0.12;
+      } else if (n.includes('lanternglass')) {
+        m.emissive = new THREE.Color('#ffd698');
+        m.emissiveIntensity = 1.15;
+        m.opacity = 0.56;
+      } else if (n.includes('fresnellamp')) {
+        m.emissive = new THREE.Color('#ffba54');
+        m.emissiveIntensity = 12.0;
+      } else if (m.emissiveMap) {
+        m.emissiveIntensity = 3.2;
+      }
     }
 
-    // Bake static shadows once after structures are mounted
     renderer.shadowMap.needsUpdate = true;
   })();
 
   let width = 0;
   let height = 0;
-  let dpr = isNarrow() ? 0.85 : 0.80;
+  let dpr = isNarrow() ? 0.85 : 0.82;
   let time = 0;
   let frame = 0;
   let last = 0;
   let onScreen = false;
   let disposed = false;
-  let slowFrames = 0;
 
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
+    dpr = isNarrow() ? 0.85 : 0.82;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -458,13 +534,13 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   function update(dt, paused) {
     if (!paused) time += dt;
 
-    // Slow continuous Fresnel beacon rotation (1 revolution every 28s, seamless)
-    const beamAngle = Math.PI + 0.08 + time * 0.22;
+    // Continuous 360° Fresnel rotation (~20s per full revolution -> visibly hypnotic sweep!)
+    const beamAngle = Math.PI + 0.08 + time * 0.31;
     beamPivot.rotation.y = -beamAngle;
     waterMat.uniforms.uTime.value = time;
     waterMat.uniforms.uBeamAngle.value = beamAngle;
 
-    // Update collision-free fleet choreography
+    // Collision-free fleet bobbing & patrolling
     for (let i = 0; i < tugNodes.length; i++) {
       const { mesh, spec } = tugNodes[i];
       const p = tugPoseAt(spec, time);
@@ -472,13 +548,11 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
       mesh.rotation.set(p.pitch, p.yaw, p.roll);
     }
 
-    // Weighted scroll descent from wide establishing bay -> intimate hero tugboat close-up
     const scrollP = clamp(getScrollProgress ? getScrollProgress() : 0, 0, 1);
     const pose = bayPoseAt(scrollP, isNarrow());
 
-    // Gentle pointer parallax (fades gracefully on narrow touch viewports)
-    const px = pointer.x * (3.2 - scrollP * 1.4);
-    const py = -pointer.y * (1.4 - scrollP * 0.6);
+    const px = pointer.x * (3.0 - scrollP * 1.4);
+    const py = -pointer.y * (1.2 - scrollP * 0.5);
 
     const step = (sp, target) => (paused ? sp.snap(target) : sp.step(target, dt));
     const cx = step(camX, pose.cam[0] + px);
@@ -498,14 +572,6 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     waterMat.uniforms.uCamPos.value.copy(camera.position);
   }
 
-  function adaptQuality(elapsed) {
-    slowFrames = elapsed > SLOW_FRAME ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames < 28 || dpr <= 1.0) return;
-    slowFrames = 0;
-    dpr = Math.max(1.0, dpr - 0.2);
-    resize();
-  }
-
   function draw(now) {
     frame = 0;
     if (disposed) return;
@@ -513,7 +579,6 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     last = now;
     const dt = Math.min(elapsed || 1 / 60, MAX_FRAME);
     const paused = isPaused();
-    if (!paused) adaptQuality(elapsed);
     if (width && height) {
       update(dt, paused);
       renderer.render(scene, camera);
