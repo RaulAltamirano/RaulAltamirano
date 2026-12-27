@@ -44,10 +44,12 @@ GitHub strips JavaScript from READMEs, so the header above is a standalone SVG a
 | File | Responsibility |
 | --- | --- |
 | [`site/js/glb-loader.js`](site/js/glb-loader.js) | Zero-dependency glTF 2.0 binary (`.glb`) loader for Three.js |
-| [`site/js/scene/shipyard.js`](site/js/scene/shipyard.js) | Live 3D bay with custom graphite-silver-amber water shader and Blender models |
-| [`site/js/scene/qobuz-viz.js`](site/js/scene/qobuz-viz.js) | Custom WebGL visualizers (Mercury, Velour, Topography) driven by a silent synthetic signal |
+| [`site/js/timeline.js`](site/js/timeline.js) | Scroll descent choreography and collision-free harbor fleet paths |
+| [`site/js/scene/opening-live.js`](site/js/scene/opening-live.js) | Lightweight live beam and sea atmosphere during initial paint |
+| [`site/js/scene/shipyard.js`](site/js/scene/shipyard.js) | Live 3D bay with organic graphite-silver-amber water shader and Blender models |
+| [`site/js/scene/qobuz-viz.js`](site/js/scene/qobuz-viz.js) | Full-bleed custom WebGL visualizers (Mercury, Velour, Topography) |
 | [`site/js/motion.js`](site/js/motion.js) | Easing and frame-rate independent critically damped spring |
-| [`site/js/main.js`](site/js/main.js) | Lazy loading, adaptive header polarity, pause toggle, and reduced-motion handling |
+| [`site/js/main.js`](site/js/main.js) | Seamless 3D handoff, adaptive header, mobile menu, and pause toggle |
 
 ```bash
 node --test "tests/*.test.mjs"
