@@ -41,7 +41,7 @@ test('site has no CDN dependencies and uses relative paths for /RaulAltamirano/'
   assert.doesNotMatch(html, /(?:href|src)="\/(?:assets|css|js|vendor)\//, 'root-absolute asset path breaks subpath deploy');
 });
 
-test('palette contains zero blue across CSS, favicon, theme-color, and hero SVGs', () => {
+test('palette contains zero blue and zero Unicode arrow/emoji characters in site HTML & hero SVGs', () => {
   const files = [
     'site/css/styles.css',
     'site/assets/icon.svg',
@@ -58,6 +58,12 @@ test('palette contains zero blue across CSS, favicon, theme-color, and hero SVGs
   const theme = html.match(/name="theme-color" content="(#[0-9a-fA-F]+)"/);
   assert.ok(theme, 'missing theme-color meta tag');
   assert.equal(isBlueHex(theme[1]), false, `theme-color must not be blue: ${theme[1]}`);
+
+  // Prevent OS/browser emoji substitution (e.g. blue ↗ emoji!)
+  const emojiOrArrow = /[\u2190-\u21FF\u2600-\u27BF\u{1F000}-\u{1FAFF}]/u;
+  for (const rel of ['site/index.html', 'assets/hero.svg', 'assets/hero-static.svg']) {
+    assert.doesNotMatch(read(rel), emojiOrArrow, `Unicode arrow or emoji character found in ${rel}`);
+  }
 });
 
 test('site stays within first-view (<= 1 MB) and total (<= 6 MB) byte budgets', () => {
@@ -65,10 +71,11 @@ test('site stays within first-view (<= 1 MB) and total (<= 6 MB) byte budgets', 
     'site/index.html',
     'site/css/styles.css',
     'site/assets/schibsted-grotesk.woff2',
-    'site/assets/shipyard-opening.webp',
+    'site/assets/shipyard-hero.webp',
     'site/assets/icon.svg',
     'site/js/main.js',
     'site/js/motion.js',
+    'site/js/scene/opening-live.js',
   ];
   const firstBytes = firstViewFiles.reduce((sum, f) => sum + fs.statSync(path.join(ROOT, f)).size, 0);
   assert.ok(firstBytes <= 1024 * 1024, `first-view payload too large: ${firstBytes} bytes`);
@@ -78,7 +85,7 @@ test('site stays within first-view (<= 1 MB) and total (<= 6 MB) byte budgets', 
   assert.ok(totalBytes <= 6 * 1024 * 1024, `total site payload too large: ${totalBytes} bytes`);
 });
 
-test('content, privacy, and disclaimer rules are honored in site and README', () => {
+test('content, privacy, and disclaimer rules are honored without template jargon', () => {
   const html = read('site/index.html');
   const readme = read('README.md');
 
@@ -97,10 +104,10 @@ test('content, privacy, and disclaimer rules are honored in site and README', ()
     assert.match(doc, /codewars\.com\/users\/lPacman/);
     assert.match(doc, /linkedin\.com\/in\/ra%C3%BAl-altamirano-lozano-954281247/);
 
-    // Forbidden private or disallowed references
     assert.doesNotMatch(doc, /ACME-|PERS-|qobuz-dl|~\/Music|download/i);
     assert.doesNotMatch(doc, /github\.com\/RaulAltamirano\/(shipyard|qobuz)/i);
   }
+  assert.doesNotMatch(html, /Silent synthetic signal|Lightweight mobile view|Live WebGL bay/i);
 });
 
 test('accessibility, reduced-motion, and no-JS semantics are present', () => {
@@ -116,9 +123,10 @@ test('accessibility, reduced-motion, and no-JS semantics are present', () => {
   assert.match(html, /<main\b/);
   assert.match(html, /<footer\b/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /scroll-margin-top:/);
 });
 
-test('README hero SVGs provide animated and static reduced-motion variants with no scripts', () => {
+test('README hero SVGs provide animated and static reduced-motion variants with single soft beam and no scripts', () => {
   const readme = read('README.md');
   const anim = read('assets/hero.svg');
   const stat = read('assets/hero-static.svg');
@@ -126,12 +134,13 @@ test('README hero SVGs provide animated and static reduced-motion variants with 
   assert.match(readme, /prefers-reduced-motion:\s*reduce[\s\S]*assets\/hero-static\.svg/);
   assert.match(readme, /assets\/hero\.svg/);
   assert.match(anim, /<animate/);
+  assert.match(anim, /feGaussianBlur/);
   assert.doesNotMatch(stat, /<animate/);
   assert.doesNotMatch(anim, /<script/i);
   assert.doesNotMatch(stat, /<script/i);
 });
 
-test('Shipyard GLB models are valid standard glTF 2.0 binaries without meshopt/Draco', () => {
+test('Shipyard GLB models are valid LOD0-only glTF 2.0 binaries without meshopt/Draco', () => {
   for (const name of ['faro.glb', 'nave_trabajo.glb', 'remolcador.glb']) {
     const buf = fs.readFileSync(path.join(SITE, 'assets/models', name));
     assert.equal(buf.toString('ascii', 0, 4), 'glTF', `${name} invalid GLB magic`);
@@ -141,5 +150,7 @@ test('Shipyard GLB models are valid standard glTF 2.0 binaries without meshopt/D
     const exts = gltf.extensionsUsed || [];
     assert.equal(exts.includes('EXT_meshopt_compression'), false, `${name} still uses meshopt`);
     assert.equal(exts.includes('KHR_draco_mesh_compression'), false, `${name} uses Draco`);
+    const lod1Nodes = (gltf.nodes || []).filter((n) => n.name && n.name.includes('LOD1'));
+    assert.deepEqual(lod1Nodes, [], `${name} still contains LOD1 nodes`);
   }
 });
