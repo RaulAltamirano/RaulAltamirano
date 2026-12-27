@@ -1,96 +1,226 @@
-import { progressAt } from './timeline.js';
+/**
+ * Portfolio orchestrator:
+ * - Adaptive header polarity between limestone gallery & obsidian chambers
+ * - Global Pause/Resume motion control synced with prefers-reduced-motion
+ * - Lazy-loaded Shipyard 3D bay (Three.js + GLB) & Qobuz Player GLSL visualizers
+ * - Accessible copy-email feedback
+ */
+import { clamp } from './motion.js';
 
 const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const root = document.documentElement;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const isMobile = () => window.innerWidth < 720;
 
-/** Keeps the scroll offsets of the story's stops, re-measured only when layout changes. */
-function trackStory(story) {
-  const sections = [...story.querySelectorAll('[data-stop]')];
-  let stops = [0, 1];
-  const measure = () => {
-    const top = story.getBoundingClientRect().top + scrollY;
-    stops = [...sections.map((s) => top + s.offsetTop), top + story.offsetHeight - innerHeight * 0.25];
-  };
-  new ResizeObserver(measure).observe(story);
-  measure();
-  return { sections, progress: () => progressAt(scrollY, stops) };
+let userPaused = reduceQuery.matches;
+const activeScenes = new Set();
+
+function isPaused() {
+  return userPaused || reduceQuery.matches;
 }
 
-/** Where the scene sits, so it never runs under the copy. `size` is in pixels. */
-function focalPoint(width, height) {
-  if (width >= 900) return { x: 0.7, y: 0.52, size: Math.min(width * 0.5, height * 0.88) };
-  return { x: 0.5, y: 0.32, size: Math.min(width * 0.92, height * 0.5) };
-}
-
-async function mountScene() {
-  const story = document.querySelector('.story');
-  const canvas = story.querySelector('canvas');
-  const { sections, progress } = trackStory(story);
-
-  const { createStage } = await import('./scene/stage.js');
-  const stage = createStage(canvas, {
-    getProgress: progress,
-    getFocalPoint: focalPoint,
-    reducedMotion: reduceQuery.matches,
-  });
-  await stage.ready;
-  root.classList.add('scene-ready');
-
-  addEventListener('scroll', () => stage.refresh(), { passive: true });
-
-  const locate = (event) => {
-    const box = canvas.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width;
-    const y = (event.clientY - box.top) / box.height;
-    const overCopy = event.target.closest('a, button, .copy');
-    return { x, y, layer: overCopy ? -1 : stage.layerAt(x, y) };
-  };
-  story.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    const { x, y, layer } = locate(event);
-    stage.setPointer(x, y, layer);
-    story.style.cursor = layer < 0 ? '' : 'pointer';
-  });
-  story.addEventListener('pointerleave', () => stage.setPointer(0.5, 0.5, -1));
-  story.addEventListener('click', (event) => {
-    const { layer } = locate(event);
-    if (layer >= 0) sections[layer + 1].scrollIntoView();
-  });
-}
-
-/** Project stacks start closed and open as they arrive. Without JS they are simply open. */
-function mountProjectStacks() {
-  if (reduceQuery.matches) return;
-  const observer = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      target.classList.remove('closed');
-      observer.unobserve(target);
-    }
-  }, { threshold: 0.45 });
-  for (const stack of document.querySelectorAll('.build')) {
-    stack.classList.add('closed');
-    observer.observe(stack);
+function syncMotionUI() {
+  const paused = isPaused();
+  document.body.classList.toggle('motion-paused', paused);
+  const btn = document.querySelector('#motion-toggle');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(paused));
+    const label = btn.querySelector('.motion-label');
+    if (label) label.textContent = paused ? 'Resume motion' : 'Pause motion';
   }
+  for (const scene of activeScenes) scene.refresh();
 }
 
-function mountCopyButton() {
-  const button = document.querySelector('#copy-email');
-  const idle = button.textContent;
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(button.dataset.value);
-      button.textContent = 'Copied';
-    } catch {
-      button.textContent = 'Select the address to copy it';
+function mountMotionToggle() {
+  const btn = document.querySelector('#motion-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    userPaused = !isPaused();
+    syncMotionUI();
+  });
+  reduceQuery.addEventListener('change', () => {
+    userPaused = reduceQuery.matches;
+    syncMotionUI();
+  });
+  syncMotionUI();
+}
+
+function mountHeaderPolarity() {
+  const header = document.querySelector('#site-header');
+  const sections = [...document.querySelectorAll('[data-polarity]')];
+  if (!header || !sections.length) return;
+
+  const update = () => {
+    const probeY = header.offsetHeight * 0.65;
+    let dark = false;
+    for (const sec of sections) {
+      const r = sec.getBoundingClientRect();
+      if (r.top <= probeY && r.bottom > probeY) {
+        dark = sec.dataset.polarity === 'dark';
+        break;
+      }
     }
-    setTimeout(() => { button.textContent = idle; }, 2000);
+    document.body.classList.toggle('in-dark', dark);
+  };
+
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update, { passive: true });
+  update();
+}
+
+function mountShipyardLazy() {
+  const frame = document.querySelector('#shipyard-stage');
+  const canvas = document.querySelector('#shipyard-canvas');
+  const section = document.querySelector('#shipyard');
+  const statusEl = document.querySelector('#shipyard-status');
+  if (!frame || !canvas || !section) return;
+
+  let started = false;
+  const start = async () => {
+    if (started) return;
+    started = true;
+    try {
+      const { createShipyardScene } = await import('./scene/shipyard.js');
+      const getScrollProgress = () => {
+        const rect = section.getBoundingClientRect();
+        const span = rect.height + window.innerHeight;
+        return clamp((window.innerHeight - rect.top) / Math.max(span, 1), 0, 1);
+      };
+
+      const bay = createShipyardScene(canvas, {
+        getScrollProgress,
+        isPaused,
+        isMobile: isMobile(),
+      });
+      activeScenes.add(bay);
+      await bay.ready;
+      frame.classList.add('is-live');
+      if (statusEl) {
+        statusEl.textContent = isMobile()
+          ? 'Live WebGL bay · Lightweight mobile view'
+          : 'Live WebGL bay · Move pointer or scroll to orbit';
+      }
+
+      if (finePointer.matches) {
+        frame.addEventListener('pointermove', (e) => {
+          const box = frame.getBoundingClientRect();
+          const nx = ((e.clientX - box.left) / box.width) * 2 - 1;
+          const ny = ((e.clientY - box.top) / box.height) * 2 - 1;
+          bay.setPointer(nx, ny);
+        });
+        frame.addEventListener('pointerleave', () => bay.setPointer(0, 0));
+      }
+      addEventListener('scroll', () => {
+        if (isPaused()) bay.refresh();
+      }, { passive: true });
+    } catch (err) {
+      console.warn('Shipyard WebGL unavailable; showing studio render.', err);
+      if (statusEl) statusEl.textContent = 'Studio render · WebGL unavailable';
+    }
+  };
+
+  let intersecting = false;
+  const maybeStart = () => {
+    if (!intersecting || started) return;
+    // Keep initial first-view strictly lean (< 1 MB): wait until section is visibly entered or user scrolls
+    const rect = section.getBoundingClientRect();
+    if (window.scrollY < 24 && rect.top > window.innerHeight * 0.92) return;
+    io.disconnect();
+    removeEventListener('scroll', maybeStart);
+    start();
+  };
+
+  const io = new IntersectionObserver(([entry]) => {
+    intersecting = entry.isIntersecting;
+    maybeStart();
+  }, { rootMargin: '120px 0px' });
+  io.observe(section);
+  addEventListener('scroll', maybeStart, { passive: true });
+}
+
+function mountQobuzLazy() {
+  const frame = document.querySelector('#qobuz-stage');
+  const canvas = document.querySelector('#qobuz-canvas');
+  const section = document.querySelector('#qobuz');
+  if (!frame || !canvas || !section) return;
+
+  let started = false;
+  const start = async () => {
+    if (started) return;
+    started = true;
+    try {
+      const { createQobuzVisualizer } = await import('./scene/qobuz-viz.js');
+      const viz = createQobuzVisualizer(canvas, {
+        isPaused,
+        isMobile: isMobile(),
+      });
+      activeScenes.add(viz);
+      frame.classList.add('is-live');
+
+      const buttons = [...frame.querySelectorAll('.viz-btn')];
+      for (const btn of buttons) {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.viz;
+          viz.setMode(mode);
+          for (const b of buttons) {
+            const on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', String(on));
+          }
+        });
+      }
+
+      if (finePointer.matches) {
+        frame.addEventListener('pointermove', (e) => {
+          const box = frame.getBoundingClientRect();
+          const nx = ((e.clientX - box.left) / box.width) * 2 - 1;
+          viz.setPointer(nx);
+        });
+        frame.addEventListener('pointerleave', () => viz.setPointer(0));
+      }
+    } catch (err) {
+      console.warn('Qobuz WebGL unavailable; showing studio render.', err);
+      frame.classList.add('no-webgl');
+      const hint = frame.querySelector('.stage-hint');
+      if (hint) hint.textContent = 'Studio render · WebGL unavailable';
+    }
+  };
+
+  let intersecting = false;
+  const maybeStart = () => {
+    if (!intersecting || started) return;
+    // Keep initial first-view strictly lean (< 1 MB): wait until section is visibly entered or user scrolls
+    const rect = section.getBoundingClientRect();
+    if (window.scrollY < 24 && rect.top > window.innerHeight * 0.92) return;
+    io.disconnect();
+    removeEventListener('scroll', maybeStart);
+    start();
+  };
+
+  const io = new IntersectionObserver(([entry]) => {
+    intersecting = entry.isIntersecting;
+    maybeStart();
+  }, { rootMargin: '120px 0px' });
+  io.observe(section);
+  addEventListener('scroll', maybeStart, { passive: true });
+}
+
+function mountCopyEmail() {
+  const btn = document.querySelector('#copy-email');
+  if (!btn) return;
+  const idle = btn.textContent;
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.value);
+      btn.textContent = 'Copied';
+    } catch {
+      btn.textContent = 'Select the address above to copy';
+    }
+    setTimeout(() => { btn.textContent = idle; }, 2200);
   });
 }
 
-mountProjectStacks();
-mountCopyButton();
-mountScene().catch((error) => {
-  console.warn('3D scene unavailable, showing the static illustration.', error);
-  root.classList.add('no-scene');
-});
+mountMotionToggle();
+mountHeaderPolarity();
+mountShipyardLazy();
+mountQobuzLazy();
+mountCopyEmail();

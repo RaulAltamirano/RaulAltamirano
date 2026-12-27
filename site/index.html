@@ -3,125 +3,364 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Raúl Altamirano</title>
-<meta name="claude:search" content="Personal portfolio page for a full-stack developer. A 3D stack of four slabs (interface, API, data, infrastructure) opens on a blue field and comes apart layer by layer while scrolling, followed by three projects and contact links.">
-<meta name="description" content="Raúl Altamirano, full-stack developer. Complete web products, from the interface down to the infrastructure.">
-<meta property="og:title" content="Raúl Altamirano, full-stack developer">
-<meta property="og:description" content="Complete web products, from the interface down to the infrastructure.">
+<title>Raúl Altamirano — Full-Stack &amp; Systems Developer</title>
+<meta name="description" content="Raúl Altamirano, full-stack developer building web applications, Rust services, Linux desktop audio software, and real-time 3D.">
+<meta property="og:title" content="Raúl Altamirano — Full-Stack &amp; Systems Developer">
+<meta property="og:description" content="Complete products, from interface to infrastructure: Shipyard, Qobuz Player, SyntiIQ, Ritmo, and War room.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://raulaltamirano.github.io/RaulAltamirano/">
 <meta property="og:image" content="https://raulaltamirano.github.io/RaulAltamirano/assets/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1a35e0">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/styles.css">
-<noscript><style>.poster{opacity:1}</style></noscript>
+<meta name="twitter:title" content="Raúl Altamirano — Full-Stack &amp; Systems Developer">
+<meta name="twitter:description" content="Complete products, from interface to infrastructure.">
+<meta name="twitter:image" content="https://raulaltamirano.github.io/RaulAltamirano/assets/social.png">
+<meta name="theme-color" content="#f4f0e8">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/shipyard-opening.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="./css/styles.css">
+<noscript><style>.js-only{display:none!important}.stage-poster{opacity:1!important}.vitrine-beam{animation:none!important}</style></noscript>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="./js/main.js"></script>
 </head>
 <body>
-<a class="skip" href="#work">Skip to projects</a>
+<a class="skip" href="#main">Skip to content</a>
 
-<header>
-  <a href="#top">Raúl Altamirano</a>
-  <nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Contact</a><a href="https://github.com/RaulAltamirano">GitHub</a></nav>
+<header class="site-header" id="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#opening">Raúl Altamirano</a>
+    <nav aria-label="Primary">
+      <a href="#shipyard">Shipyard</a>
+      <a href="#qobuz">Qobuz Player</a>
+      <a href="#archive">Archive</a>
+      <a href="#stack">Stack</a>
+      <a href="#contact">Contact</a>
+      <button class="motion-toggle js-only" id="motion-toggle" type="button" aria-pressed="false">
+        <span class="motion-dot" aria-hidden="true"></span>
+        <span class="motion-label">Pause motion</span>
+      </button>
+    </nav>
+  </div>
 </header>
 
-<main id="top">
-  <div class="story">
-    <div class="stage">
-      <canvas role="img" aria-label="A 3D stack of four slabs: a browser window, an API gateway, databases, and containers with servers."></canvas>
-      <img class="poster" src="assets/stack.svg" alt="" width="640" height="720">
+<main id="main">
+  <!-- 00 · Opening (Warm Limestone Gallery) -->
+  <section class="opening" id="opening" aria-labelledby="hero-title" data-polarity="light">
+    <div class="wrap opening-grid">
+      <div class="opener-head">
+        <div class="opener-left">
+          <p class="kicker">Full-stack developer</p>
+          <h1 id="hero-title">Raúl Altamirano</h1>
+        </div>
+        <div class="opener-right">
+          <p class="lead"><strong>Complete products, from interface to infrastructure.</strong> Building web applications, Rust services, desktop audio software, and real-time 3D.</p>
+          <ul class="index-links" aria-label="Featured sections">
+            <li><a href="#shipyard"><span aria-hidden="true">01</span>Shipyard</a></li>
+            <li><a href="#qobuz"><span aria-hidden="true">02</span>Qobuz Player</a></li>
+            <li><a href="#archive"><span aria-hidden="true">03–05</span>Web archive</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="vitrine">
+        <div class="vitrine-media">
+          <img
+            src="./assets/shipyard-opening.webp"
+            alt="Shipyard 3D bay diorama: stone lighthouse with warm amber Fresnel lantern, industrial quay, and tugboats over rippled graphite water."
+            width="1600"
+            height="720"
+            fetchpriority="high"
+            decoding="async"
+          >
+          <div class="vitrine-beam" aria-hidden="true"></div>
+        </div>
+        <figcaption class="vitrine-bar">
+          <div class="vitrine-meta">
+            <span class="vitrine-idx">01 · Shipyard</span>
+            <strong class="vitrine-title">Agent harbor</strong>
+            <span class="vitrine-sub">Direct coding agents from ticket to review · In development</span>
+          </div>
+          <a class="vitrine-cta" href="#shipyard">Enter the live bay <span aria-hidden="true">↓</span></a>
+        </figcaption>
+      </figure>
     </div>
+  </section>
 
-    <section class="step hero" data-stop>
-      <div class="copy">
-        <h1>Full-stack, taken apart</h1>
-        <p>I’m Raúl Altamirano, a full-stack developer. I ship complete web products, from the interface people touch to the infrastructure that keeps it running.</p>
-        <ul class="jump" aria-label="Layers"><li><a href="#interface"><i></i>Interface</a></li><li><a href="#api"><i></i>API</a></li><li><a href="#data"><i></i>Data</a></li><li><a href="#infrastructure"><i></i>Infrastructure</a></li></ul>
+  <!-- 01 · Shipyard (Obsidian Cinema Chamber) -->
+  <section class="chamber chamber-shipyard" id="shipyard" aria-labelledby="shipyard-title" data-polarity="dark">
+    <div class="wrap shipyard-layout">
+      <div class="exhibit-copy">
+        <p class="kicker kicker-dark">01 · Shipyard — In development</p>
+        <h2 id="shipyard-title">One interface to direct coding agents.</h2>
+        <p class="body-dark">From ticket to review in a single workspace. A Rust hub coordinates distributed worker nodes while the harbor renders live fleet activity in React and three.js with models sculpted in Blender.</p>
+        <dl class="spec-list">
+          <div>
+            <dt>Hub &amp; nodes</dt>
+            <dd>Rust</dd>
+          </div>
+          <div>
+            <dt>Interface</dt>
+            <dd>React, three.js</dd>
+          </div>
+          <div>
+            <dt>3D assets</dt>
+            <dd>Blender (PBR / GLB)</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>In development</dd>
+          </div>
+        </dl>
       </div>
-    </section>
-    <section class="step" id="interface" data-stop>
-      <div class="copy">
-        <h2>Interface</h2>
-        <p>What people see and touch. Typed components, predictable state and layouts that hold up on any screen.</p>
-        <ul class="tech"><li>React</li><li>Next.js</li><li>Vue</li><li>Nuxt</li><li>TypeScript</li><li>Tailwind CSS</li></ul>
-      </div>
-    </section>
-    <section class="step" id="api" data-stop>
-      <div class="copy">
-        <h2>API</h2>
-        <p>Where the rules live. Small modules with clear contracts, validated at the edge and documented as they are written.</p>
-        <ul class="tech"><li>Node.js</li><li>Python</li><li>Go</li><li>REST</li><li>GraphQL</li></ul>
-      </div>
-    </section>
-    <section class="step" id="data" data-stop>
-      <div class="copy">
-        <h2>Data</h2>
-        <p>What has to stay true. Relational when integrity matters, documents when shape varies, a cache when speed does.</p>
-        <ul class="tech"><li>PostgreSQL</li><li>MongoDB</li><li>Redis</li></ul>
-      </div>
-    </section>
-    <section class="step" id="infrastructure" data-stop>
-      <div class="copy">
-        <h2>Infrastructure</h2>
-        <p>What keeps it running. The same container from laptop to cloud, shipped by a pipeline and never by hand.</p>
-        <ul class="tech"><li>AWS</li><li>Docker</li><li>Kubernetes</li><li>GitHub Actions</li><li>Linux</li></ul>
-      </div>
-    </section>
-  </div>
 
-  <section class="work" id="work">
-    <div class="wrap">
-      <h2>Three products, layer by layer</h2>
-      <div class="projects">
-      <article>
-        <h3>SyntiIQ</h3>
-        <p>A multi-channel commerce platform: catalogue, inventory, points of sale, cash registers and subscriptions behind one API. In active development.</p>
-        <div class="build">
-          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <dl><div><dt>Interface</dt><dd>Vue 3, Pinia, Storybook</dd></div><div><dt>API</dt><dd>NestJS, TypeORM, Swagger</dd></div><div><dt>Data</dt><dd>PostgreSQL with PostGIS, Redis</dd></div><div><dt>Infrastructure</dt><dd>Docker, OpenTelemetry, CI</dd></div></dl>
+      <div class="stage-frame" id="shipyard-stage">
+        <div class="stage-viewport">
+          <img
+            class="stage-poster"
+            src="./assets/shipyard-poster.webp"
+            alt="Shipyard bay showing the stone lighthouse, sawtooth work warehouse quay, and five tugboats floating on graphite water."
+            width="1280"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          >
+          <canvas
+            id="shipyard-canvas"
+            class="stage-canvas"
+            role="img"
+            aria-label="Interactive 3D bay for Shipyard: stone lighthouse with rotating warm amber Fresnel beacon, quay warehouse, and patrolling tugboats on graphite water."
+          ></canvas>
         </div>
-        <a class="more" href="https://github.com/RaulAltamirano/synti-iq">SyntiIQ on GitHub</a>
-      </article>
-      <article>
-        <h3>Ritmo</h3>
-        <p>A productivity app that plans work around circadian phases, with tasks, focus sessions and training logs in the same day.</p>
-        <div class="build">
-          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <dl><div><dt>Interface</dt><dd>Nuxt, Vue 3, Tailwind CSS</dd></div><div><dt>API</dt><dd>Node.js, Express</dd></div><div><dt>Data</dt><dd>PostgreSQL with Prisma, Redis</dd></div><div><dt>Infrastructure</dt><dd>Turborepo, Docker, CI</dd></div></dl>
+        <div class="stage-caption">
+          <span class="stage-hint" id="shipyard-status">Studio plate · Live WebGL bay loads on approach</span>
+          <span class="stage-parts">Faro · Remolcador · Nave</span>
         </div>
-        <a class="more" href="https://github.com/RaulAltamirano/ritmo">Ritmo on GitHub</a>
-      </article>
-      <article>
-        <h3>War room</h3>
-        <p>A Clash of Clans clan log that keeps itself up to date: every 30 minutes it records wars, ranks players and reports to Discord.</p>
-        <div class="build">
-          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <dl><div><dt>Interface</dt><dd>Static HTML, no framework</dd></div><div><dt>API</dt><dd>Discord commands on a Worker</dd></div><div><dt>Data</dt><dd>Versioned JSON files</dd></div><div><dt>Infrastructure</dt><dd>Scheduled GitHub Actions</dd></div></dl>
-        </div>
-        <a class="more" href="https://github.com/RaulAltamirano/war-room">War room on GitHub</a>
-      </article>
       </div>
     </div>
   </section>
 
-  <section class="contact" id="contact">
-    <div class="wrap">
-      <div>
-        <h2>Open to freelance projects and full-time roles</h2>
-        <p>Technical collaborations too. I work in English and Spanish, and usually reply within a few days.</p>
-        <p class="mail"><a href="mailto:altamirano.developer@gmail.com">altamirano.<wbr>developer@<wbr>gmail.com</a></p>
-        <button id="copy-email" type="button" data-value="altamirano.developer@gmail.com" aria-live="polite">Copy address</button>
+  <!-- 02 · Qobuz Player (Obsidian Acoustic Chamber) -->
+  <section class="chamber chamber-qobuz" id="qobuz" aria-labelledby="qobuz-title" data-polarity="dark">
+    <div class="wrap qobuz-layout">
+      <div class="stage-frame qobuz-stage-frame" id="qobuz-stage">
+        <div class="stage-viewport stage-viewport-wide">
+          <img
+            class="stage-poster"
+            src="./assets/qobuz-poster.webp"
+            alt="Liquid dark titanium acoustic surface reflecting warm studio light."
+            width="1280"
+            height="760"
+            loading="lazy"
+            decoding="async"
+          >
+          <canvas
+            id="qobuz-canvas"
+            class="stage-canvas"
+            role="img"
+            aria-label="Live custom GLSL visualizer derived from Qobuz Player, driven by a silent synthetic harmonic signal."
+          ></canvas>
+        </div>
+        <div class="stage-caption qobuz-caption">
+          <div class="viz-modes js-only" role="group" aria-label="Visualizer shader mode">
+            <button type="button" class="viz-btn is-active" data-viz="mercury" aria-pressed="true">01 Mercury</button>
+            <button type="button" class="viz-btn" data-viz="velour" aria-pressed="false">02 Velour</button>
+            <button type="button" class="viz-btn" data-viz="topo" aria-pressed="false">03 Topography</button>
+          </div>
+          <span class="stage-hint">Silent synthetic signal · Custom GLSL shaders</span>
+        </div>
       </div>
-      <dl>
-        <div><dt>Exploring now</dt><dd>Distributed systems and AI-powered tooling</dd></div>
-        <div><dt>Profile</dt><dd><a href="https://www.linkedin.com/in/ra%C3%BAl-altamirano-lozano-954281247/">LinkedIn</a> <a href="https://github.com/RaulAltamirano">GitHub</a></dd></div>
-        <div><dt>Problem solving</dt><dd><a href="https://leetcode.com/RaulAltamirano">LeetCode</a> <a href="https://www.codewars.com/users/lPacman">Codewars</a></dd></div>
+
+      <div class="exhibit-copy">
+        <p class="kicker kicker-dark">02 · Qobuz Player — Unofficial, personal project</p>
+        <h2 id="qobuz-title">Native-rate Linux audio with custom visualizers.</h2>
+        <p class="body-dark">A desktop music player for Linux. Rust decodes streams with Symphonia and opens audio output at the file’s exact sample rate without resampling, paired with a SvelteKit interface inside Tauri and custom real-time shaders.</p>
+        <p class="legal-note">Unofficial, personal project. Not affiliated with or endorsed by Qobuz.</p>
+        <dl class="spec-list">
+          <div>
+            <dt>Audio engine</dt>
+            <dd>Rust, Symphonia (no resampling)</dd>
+          </div>
+          <div>
+            <dt>Desktop shell</dt>
+            <dd>Tauri, SvelteKit (Linux)</dd>
+          </div>
+          <div>
+            <dt>Visualizers</dt>
+            <dd>Custom WebGL &amp; canvas shaders</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03–05 · Archive (Warm Limestone Gallery, lower hierarchy) -->
+  <section class="archive" id="archive" aria-labelledby="archive-title" data-polarity="light">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="kicker">03–05 · Selected web archive</p>
+          <h2 id="archive-title">Web products, shipped end to end.</h2>
+        </div>
+        <p class="section-note">Earlier and ongoing web systems with public repositories on GitHub.</p>
+      </div>
+
+      <div class="archive-list">
+        <article class="archive-item">
+          <figure class="archive-media">
+            <img
+              src="./assets/archive-syntiiq.webp"
+              alt="Architectural sculpture of honed limestone and dark basalt plinths joined by a brushed brass datum bar representing SyntiIQ."
+              width="960"
+              height="640"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <div class="archive-body">
+            <div class="archive-top">
+              <span class="archive-num">03</span>
+              <h3>SyntiIQ</h3>
+              <span class="archive-tag">In active development</span>
+            </div>
+            <p class="archive-desc">A multi-channel commerce platform: catalogue, inventory, points of sale, cash registers and subscriptions behind one API.</p>
+            <dl class="archive-stack">
+              <div><dt>Interface</dt><dd>Vue 3, Pinia, Storybook</dd></div>
+              <div><dt>API</dt><dd>NestJS, TypeORM, Swagger</dd></div>
+              <div><dt>Data</dt><dd>PostgreSQL with PostGIS, Redis</dd></div>
+              <div><dt>Infrastructure</dt><dd>Docker, OpenTelemetry, CI</dd></div>
+            </dl>
+            <a class="archive-link" href="https://github.com/RaulAltamirano/synti-iq">SyntiIQ on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+
+        <article class="archive-item">
+          <figure class="archive-media">
+            <img
+              src="./assets/archive-ritmo.webp"
+              alt="Matte obsidian sphere framed by a brushed brass meridian arc on travertine stone representing Ritmo circadian phases."
+              width="960"
+              height="640"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <div class="archive-body">
+            <div class="archive-top">
+              <span class="archive-num">04</span>
+              <h3>Ritmo</h3>
+              <span class="archive-tag">Web product</span>
+            </div>
+            <p class="archive-desc">A productivity app that plans work around circadian phases, with tasks, focus sessions and training logs in the same day.</p>
+            <dl class="archive-stack">
+              <div><dt>Interface</dt><dd>Nuxt, Vue 3, Tailwind CSS</dd></div>
+              <div><dt>API</dt><dd>Node.js, Express</dd></div>
+              <div><dt>Data</dt><dd>PostgreSQL with Prisma, Redis</dd></div>
+              <div><dt>Infrastructure</dt><dd>Turborepo, Docker, CI</dd></div>
+            </dl>
+            <a class="archive-link" href="https://github.com/RaulAltamirano/ritmo">Ritmo on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+
+        <article class="archive-item">
+          <figure class="archive-media">
+            <img
+              src="./assets/archive-warroom.webp"
+              alt="Machined graphite topographical relief plate with three illuminated brass index pins representing War room telemetry."
+              width="960"
+              height="640"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <div class="archive-body">
+            <div class="archive-top">
+              <span class="archive-num">05</span>
+              <h3>War room</h3>
+              <span class="archive-tag">Automated service</span>
+            </div>
+            <p class="archive-desc">A Clash of Clans clan log that keeps itself up to date: every 30 minutes it records wars, ranks players and reports to Discord.</p>
+            <dl class="archive-stack">
+              <div><dt>Interface</dt><dd>Static HTML, no framework</dd></div>
+              <div><dt>API</dt><dd>Discord commands on a Worker</dd></div>
+              <div><dt>Data</dt><dd>Versioned JSON files</dd></div>
+              <div><dt>Infrastructure</dt><dd>Scheduled GitHub Actions</dd></div>
+            </dl>
+            <a class="archive-link" href="https://github.com/RaulAltamirano/war-room">War room on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stack (Warm Travertine Band) -->
+  <section class="stack-section" id="stack" aria-labelledby="stack-title" data-polarity="light">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Capabilities</p>
+          <h2 id="stack-title">Stack, layer by layer.</h2>
+        </div>
+        <p class="section-note">Currently exploring distributed systems and AI-powered tooling.</p>
+      </div>
+
+      <dl class="stack-table">
+        <div class="stack-row">
+          <dt>Interface</dt>
+          <dd>React · Next.js · Vue · Nuxt · Svelte · TypeScript · Tailwind CSS · three.js</dd>
+        </div>
+        <div class="stack-row">
+          <dt>Systems &amp; API</dt>
+          <dd>Rust · Node.js · Python · Go · REST · GraphQL</dd>
+        </div>
+        <div class="stack-row">
+          <dt>Data</dt>
+          <dd>PostgreSQL · MongoDB · Redis</dd>
+        </div>
+        <div class="stack-row">
+          <dt>Infrastructure</dt>
+          <dd>AWS · Docker · Kubernetes · GitHub Actions · Linux</dd>
+        </div>
       </dl>
     </div>
   </section>
 </main>
+
+<!-- Contact (Deep Graphite Studio Footer) -->
+<footer class="contact" id="contact" aria-labelledby="contact-title" data-polarity="dark">
+  <div class="wrap contact-grid">
+    <div class="contact-main">
+      <p class="kicker kicker-dark">Contact</p>
+      <h2 id="contact-title">Open to freelance projects and full-time roles.</h2>
+      <p class="body-dark">Technical collaborations too. I work in English and Spanish, and usually reply within a few days.</p>
+      <p class="contact-email">
+        <a href="mailto:altamirano.developer@gmail.com">altamirano.<wbr>developer@<wbr>gmail.com</a>
+      </p>
+      <button id="copy-email" class="copy-btn js-only" type="button" data-value="altamirano.developer@gmail.com" aria-live="polite">Copy address</button>
+    </div>
+
+    <dl class="contact-links">
+      <div>
+        <dt>Exploring now</dt>
+        <dd>Distributed systems and AI-powered tooling</dd>
+      </div>
+      <div>
+        <dt>Profiles</dt>
+        <dd>
+          <a href="https://www.linkedin.com/in/ra%C3%BAl-altamirano-lozano-954281247/">LinkedIn</a>
+          <a href="https://github.com/RaulAltamirano">GitHub</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Problem solving</dt>
+        <dd>
+          <a href="https://leetcode.com/RaulAltamirano">LeetCode</a>
+          <a href="https://www.codewars.com/users/lPacman">Codewars</a>
+        </dd>
+      </div>
+    </dl>
+  </div>
+</footer>
 </body>
 </html>
