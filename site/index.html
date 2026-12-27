@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raúl Altamirano</title>
+<meta name="claude:search" content="Personal portfolio page for a full-stack developer. A 3D stack of four slabs (interface, API, data, infrastructure) opens on a blue field and comes apart layer by layer while scrolling, followed by three projects and contact links.">
+<meta name="description" content="Raúl Altamirano, full-stack developer. Complete web products, from the interface down to the infrastructure.">
+<meta property="og:title" content="Raúl Altamirano, full-stack developer">
+<meta property="og:description" content="Complete web products, from the interface down to the infrastructure.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://raulaltamirano.github.io/RaulAltamirano/">
+<meta property="og:image" content="https://raulaltamirano.github.io/RaulAltamirano/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a35e0">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<noscript><style>.poster{opacity:1}</style></noscript>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#work">Skip to projects</a>
+
+<header>
+  <a href="#top">Raúl Altamirano</a>
+  <nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Contact</a><a href="https://github.com/RaulAltamirano">GitHub</a></nav>
+</header>
+
+<main id="top">
+  <div class="story">
+    <div class="stage">
+      <canvas role="img" aria-label="A 3D stack of four slabs: a browser window, an API gateway, databases, and containers with servers."></canvas>
+      <img class="poster" src="assets/stack.svg" alt="" width="640" height="720">
+    </div>
+
+    <section class="step hero" data-stop>
+      <div class="copy">
+        <h1>Full-stack, taken apart</h1>
+        <p>I’m Raúl Altamirano, a full-stack developer. I ship complete web products, from the interface people touch to the infrastructure that keeps it running.</p>
+        <ul class="jump" aria-label="Layers"><li><a href="#interface"><i></i>Interface</a></li><li><a href="#api"><i></i>API</a></li><li><a href="#data"><i></i>Data</a></li><li><a href="#infrastructure"><i></i>Infrastructure</a></li></ul>
+      </div>
+    </section>
+    <section class="step" id="interface" data-stop>
+      <div class="copy">
+        <h2>Interface</h2>
+        <p>What people see and touch. Typed components, predictable state and layouts that hold up on any screen.</p>
+        <ul class="tech"><li>React</li><li>Next.js</li><li>Vue</li><li>Nuxt</li><li>TypeScript</li><li>Tailwind CSS</li></ul>
+      </div>
+    </section>
+    <section class="step" id="api" data-stop>
+      <div class="copy">
+        <h2>API</h2>
+        <p>Where the rules live. Small modules with clear contracts, validated at the edge and documented as they are written.</p>
+        <ul class="tech"><li>Node.js</li><li>Python</li><li>Go</li><li>REST</li><li>GraphQL</li></ul>
+      </div>
+    </section>
+    <section class="step" id="data" data-stop>
+      <div class="copy">
+        <h2>Data</h2>
+        <p>What has to stay true. Relational when integrity matters, documents when shape varies, a cache when speed does.</p>
+        <ul class="tech"><li>PostgreSQL</li><li>MongoDB</li><li>Redis</li></ul>
+      </div>
+    </section>
+    <section class="step" id="infrastructure" data-stop>
+      <div class="copy">
+        <h2>Infrastructure</h2>
+        <p>What keeps it running. The same container from laptop to cloud, shipped by a pipeline and never by hand.</p>
+        <ul class="tech"><li>AWS</li><li>Docker</li><li>Kubernetes</li><li>GitHub Actions</li><li>Linux</li></ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="work" id="work">
+    <div class="wrap">
+      <h2>Three products, layer by layer</h2>
+      <div class="projects">
+      <article>
+        <h3>SyntiIQ</h3>
+        <p>A multi-channel commerce platform: catalogue, inventory, points of sale, cash registers and subscriptions behind one API. In active development.</p>
+        <div class="build">
+          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <dl><div><dt>Interface</dt><dd>Vue 3, Pinia, Storybook</dd></div><div><dt>API</dt><dd>NestJS, TypeORM, Swagger</dd></div><div><dt>Data</dt><dd>PostgreSQL with PostGIS, Redis</dd></div><div><dt>Infrastructure</dt><dd>Docker, OpenTelemetry, CI</dd></div></dl>
+        </div>
+        <a class="more" href="https://github.com/RaulAltamirano/synti-iq">SyntiIQ on GitHub</a>
+      </article>
+      <article>
+        <h3>Ritmo</h3>
+        <p>A productivity app that plans work around circadian phases, with tasks, focus sessions and training logs in the same day.</p>
+        <div class="build">
+          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <dl><div><dt>Interface</dt><dd>Nuxt, Vue 3, Tailwind CSS</dd></div><div><dt>API</dt><dd>Node.js, Express</dd></div><div><dt>Data</dt><dd>PostgreSQL with Prisma, Redis</dd></div><div><dt>Infrastructure</dt><dd>Turborepo, Docker, CI</dd></div></dl>
+        </div>
+        <a class="more" href="https://github.com/RaulAltamirano/ritmo">Ritmo on GitHub</a>
+      </article>
+      <article>
+        <h3>War room</h3>
+        <p>A Clash of Clans clan log that keeps itself up to date: every 30 minutes it records wars, ranks players and reports to Discord.</p>
+        <div class="build">
+          <div class="slabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <dl><div><dt>Interface</dt><dd>Static HTML, no framework</dd></div><div><dt>API</dt><dd>Discord commands on a Worker</dd></div><div><dt>Data</dt><dd>Versioned JSON files</dd></div><div><dt>Infrastructure</dt><dd>Scheduled GitHub Actions</dd></div></dl>
+        </div>
+        <a class="more" href="https://github.com/RaulAltamirano/war-room">War room on GitHub</a>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div>
+        <h2>Open to freelance projects and full-time roles</h2>
+        <p>Technical collaborations too. I work in English and Spanish, and usually reply within a few days.</p>
+        <p class="mail"><a href="mailto:altamirano.developer@gmail.com">altamirano.<wbr>developer@<wbr>gmail.com</a></p>
+        <button id="copy-email" type="button" data-value="altamirano.developer@gmail.com" aria-live="polite">Copy address</button>
+      </div>
+      <dl>
+        <div><dt>Exploring now</dt><dd>Distributed systems and AI-powered tooling</dd></div>
+        <div><dt>Profile</dt><dd><a href="https://www.linkedin.com/in/ra%C3%BAl-altamirano-lozano-954281247/">LinkedIn</a> <a href="https://github.com/RaulAltamirano">GitHub</a></dd></div>
+        <div><dt>Problem solving</dt><dd><a href="https://leetcode.com/RaulAltamirano">LeetCode</a> <a href="https://www.codewars.com/users/lPacman">Codewars</a></dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+</body>
+</html>

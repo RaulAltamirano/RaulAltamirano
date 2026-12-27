@@ -1,0 +1,156 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../assets/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --blue: #1a35e0;
+  --coral: #ff5a3d;
+  --yellow: #ffc02e;
+  --ink: #0b1238;
+  --paper: light-dark(#fff, #0b1238);
+  --text: light-dark(#0b1238, #f2f4ff);
+  --soft: light-dark(#4a5278, #b4bce6);
+  --rule: light-dark(#0b123826, #ffffff2e);
+  --link: light-dark(#1a35e0, #a9b8ff);
+  --gutter: max(5vw, 20px);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  scroll-behavior: smooth;
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+
+*, ::before, ::after { box-sizing: border-box; min-width: 0 }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+  overflow-x: clip;
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0 }
+ul { list-style: none }
+h1, h2 { font-weight: 750; line-height: 1.03; letter-spacing: -.025em; text-wrap: balance }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; border-radius: 4px }
+.wrap { max-width: 1240px; margin-inline: auto }
+
+.skip { position: fixed; z-index: 9; top: 8px; left: 8px; padding: 12px 18px; background: #fff; color: var(--ink); translate: 0 -200% }
+.skip:focus { translate: none }
+
+/* Header */
+header {
+  position: absolute; z-index: 3; inset: 0 0 auto;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px var(--gutter);
+  color: #fff;
+}
+header a { display: inline-block; padding: 10px 0; text-decoration: none; font-weight: 600 }
+header a:hover { text-decoration: underline }
+nav { display: flex; gap: clamp(16px, 3vw, 36px) }
+@media (max-width: 480px) { header > a { display: none } header { justify-content: flex-end } }
+
+/* Story: one sticky scene, copy scrolling over it */
+.story { position: relative; background: var(--blue); color: #fff }
+.stage { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden }
+canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s }
+.scene-ready canvas { opacity: 1 }
+.poster { position: absolute; opacity: 0; object-fit: contain; top: 6%; left: 45%; width: 50%; height: 88% }
+.no-scene .poster { opacity: 1 }
+
+.step {
+  position: relative;
+  min-height: 100vh; min-height: 100svh;
+  display: flex; align-items: center;
+  padding: 96px var(--gutter) 48px;
+}
+.step + .step { margin-top: 30vh }
+.copy { width: min(100%, 440px) }
+.hero .copy { width: min(100%, 500px) }
+.step h1 { font-size: clamp(42px, 5.6vw, 76px) }
+.step h2 { font-size: clamp(36px, 4.6vw, 60px) }
+.step p { margin-top: 20px; font-size: clamp(17px, 1.4vw, 19px) }
+.tech { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #ffffff59; font-weight: 650 }
+.jump { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 28px }
+.jump a { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; text-decoration: none }
+.jump a:hover { text-decoration: underline }
+.jump i { width: 15px; height: 15px; border-radius: 4px; background: #fff; transform: rotateX(55deg) rotateZ(45deg); transition: transform .4s var(--ease) }
+.jump a:hover i { transform: none }
+.jump li:nth-child(2) i { background: var(--coral) }
+.jump li:nth-child(3) i { background: var(--yellow) }
+.jump li:nth-child(4) i { background: var(--ink) }
+
+@media (max-width: 899px) {
+  .step { align-items: flex-end; padding-bottom: max(32px, 5svh) }
+  .copy, .hero .copy { width: min(100%, 600px) }
+  .step p { margin-top: 12px }
+  .tech { margin-top: 16px; padding-top: 14px }
+  .jump { margin-top: 12px }
+  .poster { left: 4%; width: 92%; height: 50% }
+}
+
+/* Work */
+.work { position: relative; padding: clamp(72px, 10vw, 140px) var(--gutter); background: var(--paper) }
+.work h2 { max-width: 14em; font-size: clamp(34px, 4.4vw, 56px) }
+.projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 64px clamp(32px, 4vw, 64px); margin-top: clamp(40px, 5vw, 72px) }
+article { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0 }
+article h3 { font-size: 30px; line-height: 1.1; letter-spacing: -.02em }
+article p { margin-top: 12px; color: var(--soft) }
+.more { justify-self: start; padding: 12px 0; margin-top: 12px; color: var(--link); font-weight: 650 }
+
+/* A project's stack: CSS 3D slabs, each level with the row that describes it */
+.build { --row: 74px; --size: 78px; --thick: 13px; display: grid; grid-template-columns: 118px 1fr; gap: 20px; margin-top: 28px }
+.build dl > div { height: var(--row); display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--rule) }
+.build dt { font-size: 14px; line-height: 1.3; color: var(--soft) }
+.build dd { font-weight: 650; line-height: 1.3 }
+.slabs { position: relative; transform-style: preserve-3d }
+.slabs i {
+  --top: #fff; --left: #ccd3f5; --right: #a9b4ea;
+  position: absolute; left: calc(50% - var(--size) / 2);
+  top: calc(var(--row) * (var(--n) + .5) - var(--size) / 2);
+  width: var(--size); height: var(--size);
+  background: var(--top);
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(45deg);
+  transition: transform .9s var(--ease) calc((3 - var(--n)) * 70ms);
+}
+.slabs i::before, .slabs i::after { content: ""; position: absolute }
+.slabs i::before { left: 0; top: 100%; width: 100%; height: var(--thick); background: var(--left); transform-origin: top; transform: rotateX(-90deg) }
+.slabs i::after { top: 0; left: 100%; height: 100%; width: var(--thick); background: var(--right); transform-origin: left; transform: rotateY(90deg) }
+.slabs i:nth-child(1) { --n: 0; --top: light-dark(#e9ecff, #fff) }
+.slabs i:nth-child(2) { --n: 1; --top: #ff5a3d; --left: #dc3f24; --right: #b52d15 }
+.slabs i:nth-child(3) { --n: 2; --top: #ffc02e; --left: #eb9f00; --right: #c78400 }
+.slabs i:nth-child(4) { --n: 3; --top: light-dark(#1d2a72, #4a63ff); --left: light-dark(#131d55, #2f47e0); --right: light-dark(#0b1238, #2236b8) }
+.closed .slabs i { transform: translateY(calc((1.5 - var(--n)) * (var(--row) - 22px))) rotateX(58deg) rotateZ(45deg) }
+
+/* Contact */
+.contact { position: relative; padding: clamp(72px, 9vw, 128px) var(--gutter); background: var(--coral); color: var(--ink) }
+.contact .wrap { display: grid; grid-template-columns: 1.5fr 1fr; gap: 56px clamp(40px, 8vw, 120px); align-items: end }
+.contact h2 { font-size: clamp(36px, 5vw, 64px) }
+.contact p { max-width: 34em; margin-top: 20px; font-size: 18px }
+.contact .mail { margin-top: 32px; font-size: clamp(20px, 2.4vw, 30px); font-weight: 700; line-height: 1.2 }
+button {
+  min-height: 48px; margin-top: 20px; padding: 0 24px;
+  border: 0; border-radius: 10px;
+  background: var(--ink); color: #fff;
+  font: 650 16px/1 "Schibsted Grotesk", system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform .2s var(--ease);
+}
+button:hover { transform: translateY(-2px) }
+button:active { transform: translateY(1px) }
+.contact :focus-visible { outline-color: var(--ink) }
+.contact dl > div { padding: 16px 0; border-top: 1px solid #0b123866 }
+.contact dt { font-size: 15px }
+.contact dd { font-size: 18px; font-weight: 650 }
+.contact dd a { display: inline-block; padding: 8px 0; margin-right: 20px }
+@media (max-width: 760px) { .contact .wrap { grid-template-columns: 1fr } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+  *, ::before, ::after { transition: none !important }
+}
