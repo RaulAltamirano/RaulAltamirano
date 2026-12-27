@@ -108,6 +108,11 @@ test('content, privacy, and disclaimer rules are honored without template jargon
     assert.doesNotMatch(doc, /github\.com\/RaulAltamirano\/(shipyard|qobuz)/i);
   }
   assert.doesNotMatch(html, /Silent synthetic signal|Lightweight mobile view|Live WebGL bay/i);
+  assert.equal(
+    (html.match(/Unofficial,\s*personal project/gi) || []).length,
+    1,
+    'Qobuz unofficial project disclaimer should appear exactly once in site/index.html',
+  );
 });
 
 test('accessibility, reduced-motion, and no-JS semantics are present', () => {
