@@ -67,44 +67,44 @@ float mercuryField(vec2 q, float phase, vec2 ptr, vec4 sig) {
   return 0.44 * l1 + 0.30 * l2 + 0.18 * l3 + 0.08 * l4 + ripple + meniscus;
 }
 
-// Smooth organic continuous studio environment dome (ZERO rectangular box corners!)
+// Crisp curved liquid-chrome studio environment dome (razor-sharp specular edges, ZERO 90-degree corners!)
 vec3 chromeStudioEnv(vec3 R, float ang, float shimmer) {
   float ca = cos(ang), sa = sin(ang);
   vec2 r = vec2(ca * R.x - sa * R.y, sa * R.x + ca * R.y);
 
-  // Crisp curved dark studio horizon band separating upper platinum dome from obsidian floor
-  float horizonWave = r.y + 0.058 * sin(r.x * 2.7) + 0.022 * cos(r.x * 4.5);
-  float darkBand = smoothstep(0.014, 0.078, abs(horizonWave));
-  float horizonGlint = exp(-pow((horizonWave - 0.088) / 0.030, 2.0)) * 0.80;
+  // Razor-crisp dark studio horizon band separating upper platinum dome from obsidian floor
+  float horizonWave = r.y + 0.056 * sin(r.x * 2.7) + 0.020 * cos(r.x * 4.5);
+  float darkBand = smoothstep(0.012, 0.050, abs(horizonWave));
+  float horizonGlint = smoothstep(0.044, 0.008, abs(horizonWave - 0.072)) * 0.88;
 
-  // Continuous curved overhead studio light arc (elliptical Gaussian — zero rectangular corners!)
-  vec2 dTop = (r - vec2(-0.14, 0.34)) / vec2(0.76, 0.15);
-  float softboxMain = exp(-dot(dTop, dTop) * 1.45);
+  // Sharp elliptical overhead studio softbox (crisp specular boundary, 100% curved silhouette — zero square corners!)
+  vec2 dTop = (r - vec2(-0.14, 0.34)) / vec2(0.76, 0.14);
+  float softboxMain = smoothstep(1.0, 0.74, length(dTop));
 
-  // Narrow platinum specular ceiling arc
-  vec2 dBar = (r - vec2(0.02, 0.62)) / vec2(0.66, 0.048);
-  float platinumBar = exp(-dot(dBar, dBar) * 1.6);
+  // Crisp narrow platinum specular ceiling ribbon
+  vec2 dBar = (r - vec2(0.02, 0.60)) / vec2(0.66, 0.044);
+  float platinumBar = smoothstep(1.0, 0.66, length(dBar));
 
-  // Continuous curved warm burnished-bronze reflection ribbon (elliptical — zero straight cut edges!)
-  vec2 dRim = (r - vec2(0.24, -0.34)) / vec2(0.68, 0.14);
-  float amberRibbon = exp(-dot(dRim, dRim) * 1.55);
+  // Crisp curved warm burnished-bronze reflection ribbon (elliptical — zero rectangular corners!)
+  vec2 dRim = (r - vec2(0.24, -0.34)) / vec2(0.66, 0.12);
+  float amberRibbon = smoothstep(1.0, 0.72, length(dRim));
 
-  // Rich brushed-titanium studio environment dome
-  vec3 floorCol = vec3(0.040, 0.037, 0.034);
-  vec3 midCol   = vec3(0.172, 0.162, 0.148);
-  vec3 ceilCol  = vec3(0.285, 0.270, 0.245);
-  vec3 env = mix(floorCol, midCol, smoothstep(-0.45, 0.08, horizonWave));
-  env = mix(env, ceilCol, smoothstep(0.05, 0.62, horizonWave));
-  env *= (0.18 + 0.82 * darkBand);
+  // Rich high-contrast liquid-titanium studio dome
+  vec3 floorCol = vec3(0.032, 0.030, 0.027);
+  vec3 midCol   = vec3(0.165, 0.156, 0.142);
+  vec3 ceilCol  = vec3(0.295, 0.280, 0.254);
+  vec3 env = mix(floorCol, midCol, smoothstep(-0.42, 0.06, horizonWave));
+  env = mix(env, ceilCol, smoothstep(0.04, 0.58, horizonWave));
+  env *= (0.14 + 0.86 * darkBand);
 
-  vec3 platinum = vec3(0.92, 0.90, 0.86);
+  vec3 platinum = vec3(0.93, 0.91, 0.87);
   vec3 ivory    = vec3(1.00, 0.97, 0.90);
-  vec3 bronze   = vec3(0.95, 0.62, 0.25);
+  vec3 bronze   = vec3(0.96, 0.62, 0.24);
 
-  env += platinum * softboxMain * (0.98 + 0.16 * shimmer);
-  env += ivory    * platinumBar * (1.18 + 0.20 * shimmer);
-  env += ivory    * horizonGlint * (0.76 + 0.18 * shimmer);
-  env += bronze   * amberRibbon * (0.92 + 0.24 * shimmer);
+  env += platinum * softboxMain * (1.02 + 0.16 * shimmer);
+  env += ivory    * platinumBar * (1.24 + 0.20 * shimmer);
+  env += ivory    * horizonGlint * (0.82 + 0.18 * shimmer);
+  env += bronze   * amberRibbon * (0.98 + 0.24 * shimmer);
   return env;
 }
 
@@ -283,7 +283,7 @@ void main() {
               * (1.0 - smoothstep(cx + span * 0.28, cx + span * 0.46, uv.x));
   col += vec3(0.72, 0.52, 0.30) * hLine * 0.28;
 
-  const int RIDGES = 16;
+  const int RIDGES = 13;
   float rate = 0.34;
   float scrollPhase = fract(uTime * rate);
   float scrollBase = floor(uTime * rate);
@@ -295,8 +295,8 @@ void main() {
     float baseY = 0.10 + 0.62 * persp;
     float elevScale = 0.45 - 0.23 * persp;
 
-    // Early reject pixels clearly above this ridge's maximum possible crest (~55% ALU savings!)
-    if (uv.y > baseY + elevScale + 0.03) continue;
+    // Early reject pixels clearly above this ridge's maximum crest (~55% ALU savings!)
+    if (uv.y > baseY + elevScale + 0.025) continue;
 
     float wScale = span * (1.0 - 0.22 * persp);
     float u = (uv.x - cx) / max(wScale, 0.01) + 0.5 + uPointer.x * 0.03 * (1.0 - z);
@@ -308,6 +308,12 @@ void main() {
     float fadeBack  = 1.0 - smoothstep(0.70, 0.98, z);
     float alpha = fadeFront * fadeBack * sideEnv;
     if (alpha <= 0.001) continue;
+
+    // Early fill pixels guaranteed below this ridge's valley floor WITHOUT evaluating ridgeHeight()!
+    if (uv.y < baseY - 0.004) {
+      col = mix(col, bg, 0.94 * alpha);
+      continue;
+    }
 
     float rowId = scrollBase - fi;
     float hVal = ridgeHeight(u, rowId, uTime, uSignal);
@@ -461,8 +467,8 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
   let disposed = false;
 
   function targetScale() {
-    if (isMobile) return mode === 'topo' ? 0.50 : 0.58;
-    return mode === 'topo' ? 0.70 : 0.84;
+    if (isMobile) return mode === 'topo' ? 0.72 : 0.90;
+    return mode === 'topo' ? 0.80 : 0.90;
   }
 
   function resize() {

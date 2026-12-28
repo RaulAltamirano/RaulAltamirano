@@ -14,6 +14,7 @@ import { createOpeningAtmosphere } from './scene/opening-live.js';
 const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const isMobile = () => window.innerWidth <= 680;
+const isPortraitBay = () => window.innerWidth <= 860;
 
 let userPaused = reduceQuery.matches;
 const activeScenes = new Set();
@@ -118,13 +119,16 @@ function mountBaySequence() {
 
   const atmosphere = createOpeningAtmosphere(atmosCanvas, {
     isPaused,
-    getObjectPosition: () => (window.innerWidth <= 860 ? [0.68, 0.42] : [0.5, 0.5]),
+    isPortrait: isPortraitBay,
+    getObjectPosition: () => (isPortraitBay() ? [0.5, 0.42] : [0.5, 0.5]),
   });
   activeScenes.add(atmosphere);
 
   let started = false;
   const start3D = async () => {
-    if (started) return;
+    // On portrait mobile/tablet (<= 860 px), keep the razor-sharp Retina Cycles portrait plate +
+    // native-DPR atmospheric light/water shimmer at 60 FPS instead of heavy/blocky mobile WebGL!
+    if (started || isPortraitBay()) return;
     started = true;
     removeEventListener('scroll', onScrollTrigger);
     seq.removeEventListener('pointerdown', start3D);
@@ -168,10 +172,15 @@ function mountBaySequence() {
     }
   };
 
-  // If the visitor explicitly clicks Play (even under prefers-reduced-motion: reduce), boot live 3D!
+  // If the visitor explicitly clicks Play on desktop (even under prefers-reduced-motion: reduce), boot live 3D!
   onResumeCallbacks.add(() => {
-    if (!started) start3D();
+    if (!started && !isPortraitBay()) start3D();
   });
+
+  // If a narrow window is widened past 860 px on desktop, upgrade cleanly to live 3D
+  addEventListener('resize', () => {
+    if (!started && !isPortraitBay() && shouldAutoLoad3D() && !isPaused()) start3D();
+  }, { passive: true });
 
   const onScrollTrigger = () => {
     const r = seq.getBoundingClientRect();

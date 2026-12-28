@@ -17,18 +17,21 @@ export const HARBOR_OBSTACLES = [
 ];
 
 /**
- * 4 spread-out harbor tugboats with mathematically guaranteed clearance
- * and zero overlap with the right-hand Shipyard text column across the entire cycle.
+ * 4 spread-out harbor tugboats (Round 5):
+ * - Both moored boats stay cleanly separated in front of the quay and lighthouse.
+ * - Both patrol tugboats cruise strictly in the mid-ground channel (z ~ -16 m),
+ *   so NO boat ever approaches the close-up camera, gets clipped at the bottom edge,
+ *   stacks over tug-hero, or enters the right-hand Shipyard text column across 400 s.
  */
 export const FLEET = [
   // 1. Hero foreground tugboat (south of lighthouse)
   { id: 'tug-hero', mode: 'moored', x: -4.8, z: 21.0, yaw: 0.56, phase: 0.4, radius: 2.8 },
   // 2. Western moored tugboat (south of warehouse quay -> left-mid balance in opening)
-  { id: 'tug-west', mode: 'moored', x: -18.5, z: 22.8, yaw: 0.92, phase: 1.7, radius: 2.8 },
-  // 3. Southern channel patrol (cruises foreground center-left in opening; stays off-screen left/below in p=1)
-  { id: 'tug-south', mode: 'patrol', cx: -12.5, cz: 33.0, rx: 4.2, rz: 1.6, speed: -0.10, phase: 0.4, radius: 2.8 },
-  // 4. Outer north-east patrol (far right-mid in opening; stays behind lighthouse sx <= 0.53 in p=1)
-  { id: 'tug-outer', mode: 'patrol', cx: 16.5, cz: -17.5, rx: 3.0, rz: 3.2, speed: 0.11, phase: 0.8, radius: 2.8 },
+  { id: 'tug-west', mode: 'moored', x: -19.5, z: 22.0, yaw: 0.88, phase: 1.7, radius: 2.8 },
+  // 3. Mid-ground western channel patrol (visible between warehouse & lighthouse, never overlaps hero)
+  { id: 'tug-mid-w', mode: 'patrol', cx: -13.0, cz: -16.5, rx: 3.2, rz: 2.6, speed: -0.09, phase: 0.5, radius: 2.8 },
+  // 4. Mid-ground eastern channel patrol (right balance in opening; stays cleanly behind lighthouse in p=1)
+  { id: 'tug-mid-e', mode: 'patrol', cx: 16.5, cz: -15.5, rx: 2.8, rz: 3.0, speed: 0.10, phase: 0.8, radius: 2.8 },
 ];
 
 /** Exact XZ position & heading of a tugboat at time `t` (seconds). */
@@ -59,15 +62,16 @@ export function tugPoseAt(spec, t) {
 }
 
 /**
- * Desktop camera keyframes:
- * - p=0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 (left 36% calm air behind title).
- * - p=1.0 keeps full lighthouse lantern + complete hero tugboat on the left, while reserving
- *   sx >= 0.56 cleanly boat-free for the right-aligned Shipyard card across the entire 400s cycle.
+ * Desktop camera keyframes (Round 5):
+ * - p=0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 (left 34% calm air behind title).
+ * - p=1.0 gives generous sky headroom above the crane (sy=0.141, 63 px below the 64 px header),
+ *   frames the complete hero tugboat (sy=0.847), keeps mid-ground patrols strictly behind/separated,
+ *   and reserves sx >= 0.56 completely boat-free for the right-aligned Shipyard card across 400 s.
  */
 const BAY_KEYS = [
   { p: 0.0, cam: [-14.5, 21.5, 98.0], look: [-15.5, 10.6, 4.0], fov: 31.5 },
-  { p: 0.48, cam: [-13.6, 13.5, 68.0], look: [-5.5, 9.2, 6.0], fov: 34.0 },
-  { p: 1.0, cam: [-12.8, 6.4, 44.5], look: [5.2, 8.6, 7.5], fov: 37.0 },
+  { p: 0.48, cam: [-14.0, 13.8, 73.0], look: [-5.0, 11.0, 5.5], fov: 35.4 },
+  { p: 1.0, cam: [-13.5, 6.8, 52.0], look: [6.0, 11.6, 7.0], fov: 39.2 },
 ];
 
 /** Dedicated portrait framing (<= 860 px) keeping tugboat & lighthouse unobstructed above the text band. */

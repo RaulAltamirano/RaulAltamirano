@@ -17,11 +17,13 @@
 <meta name="twitter:description" content="Complete products, from interface to infrastructure.">
 <meta name="twitter:image" content="https://raulaltamirano.github.io/RaulAltamirano/assets/social.png">
 <meta name="theme-color" content="#100f0d">
+<link rel="icon" href="./favicon.ico" sizes="32x32">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="./assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./assets/shipyard-hero.webp" as="image" type="image/webp">
+<link rel="preload" href="./assets/shipyard-hero.webp" as="image" type="image/webp" media="(min-width: 861px)">
+<link rel="preload" href="./assets/shipyard-portrait.webp" as="image" type="image/webp" media="(max-width: 860px)">
 <link rel="stylesheet" href="./css/styles.css">
-<noscript><style>.js-only{display:none!important}.bay-still,.qobuz-still{opacity:1!important}@media(max-width:680px){.header-inner{flex-wrap:wrap;padding-block:6px}.primary-nav{display:flex!important;flex-wrap:wrap;gap:2px 12px;width:100%;border-top:1px solid var(--rule-dark);padding-top:4px}}</style></noscript>
+<noscript><style>.js-only{display:none!important}.bay-still,.qobuz-still{opacity:1!important}@media(max-width:680px){.header-inner{flex-wrap:wrap;padding-block:6px}.primary-nav{display:flex!important;flex-wrap:wrap;gap:2px 12px;width:100%;border-top:1px solid var(--rule-dark);padding-top:4px}.bay-stop-shipyard{padding-top:116px}}</style></noscript>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script type="module" src="./js/main.js"></script>
 </head>
@@ -63,15 +65,18 @@
   <section class="bay-sequence" id="opening" aria-label="Introduction and Shipyard" data-polarity="dark">
     <div class="bay-track">
       <div class="bay-stage" id="bay-stage">
-        <img
-          class="bay-still"
-          src="./assets/shipyard-hero.webp"
-          alt="Shipyard bay: stone lighthouse with warm amber lantern, sawtooth work warehouse on its quay, and four tugboats over dark rippled graphite water."
-          width="1600"
-          height="1000"
-          fetchpriority="high"
-          decoding="async"
-        >
+        <picture class="bay-still-pic">
+          <source media="(max-width: 860px)" srcset="./assets/shipyard-portrait.webp" type="image/webp">
+          <img
+            class="bay-still"
+            src="./assets/shipyard-hero.webp"
+            alt="Shipyard bay: stone lighthouse with warm amber lantern, sawtooth work warehouse on its quay, and four tugboats over dark rippled graphite water."
+            width="1600"
+            height="1000"
+            fetchpriority="high"
+            decoding="async"
+          >
+        </picture>
         <canvas class="bay-atmosphere js-only" id="opening-canvas" aria-hidden="true"></canvas>
         <canvas
           class="bay-webgl"
@@ -97,8 +102,18 @@
       </div>
     </div>
 
-    <!-- Stop 1: Shipyard (camera glides from wide bay down beside the foreground tugboat) -->
+    <!-- Stop 1: Shipyard (camera glides from wide bay down beside the foreground tugboat on desktop; crisp Retina Cycles close-up on portrait) -->
     <div class="bay-stop bay-stop-shipyard" id="shipyard">
+      <figure class="shipyard-portrait-media">
+        <img
+          src="./assets/shipyard-closeup-portrait.webp"
+          alt="Close-up of the Shipyard stone lighthouse, crane, warm amber lantern, and foreground moored tugboat over rippled obsidian water."
+          width="1170"
+          height="900"
+          loading="lazy"
+          decoding="async"
+        >
+      </figure>
       <div class="wrap">
         <div class="shipyard-copy">
           <div class="title-row">

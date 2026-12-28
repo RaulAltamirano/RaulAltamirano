@@ -67,18 +67,22 @@ test('palette contains zero blue and zero Unicode arrow/emoji characters in site
 });
 
 test('site stays within first-view (<= 1 MB) and total (<= 6 MB) byte budgets', () => {
-  const firstViewFiles = [
+  const firstViewCommon = [
     'site/index.html',
     'site/css/styles.css',
     'site/assets/schibsted-grotesk.woff2',
-    'site/assets/shipyard-hero.webp',
     'site/assets/icon.svg',
+    'site/favicon.ico',
     'site/js/main.js',
     'site/js/motion.js',
     'site/js/scene/opening-live.js',
   ];
-  const firstBytes = firstViewFiles.reduce((sum, f) => sum + fs.statSync(path.join(ROOT, f)).size, 0);
-  assert.ok(firstBytes <= 1024 * 1024, `first-view payload too large: ${firstBytes} bytes`);
+  const desktopFirstBytes = [...firstViewCommon, 'site/assets/shipyard-hero.webp']
+    .reduce((sum, f) => sum + fs.statSync(path.join(ROOT, f)).size, 0);
+  const mobileFirstBytes = [...firstViewCommon, 'site/assets/shipyard-portrait.webp']
+    .reduce((sum, f) => sum + fs.statSync(path.join(ROOT, f)).size, 0);
+  assert.ok(desktopFirstBytes <= 1024 * 1024, `desktop first-view payload too large: ${desktopFirstBytes} bytes`);
+  assert.ok(mobileFirstBytes <= 1024 * 1024, `mobile first-view payload too large: ${mobileFirstBytes} bytes`);
 
   const siteFiles = walkFiles(SITE).filter((f) => !f.endsWith('social.png') && !f.endsWith('package.json'));
   const totalBytes = siteFiles.reduce((sum, f) => sum + fs.statSync(f).size, 0);

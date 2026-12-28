@@ -273,13 +273,15 @@ void main() {
     col += warmAmber * (rWinC * 0.52 + rWinR * 0.46) * (0.40 + 0.60 * rippleBreak);
   }
 
-  // Synchronized 360° rotating DUAL-BEAM Fresnel reflection sweeping across the water
+  // Synchronized 360° rotating DUAL-BEAM Fresnel specular wave-crest glints (fine, broken, ZERO beige stain!)
   vec2 beamDir = vec2(cos(uBeamAngle), sin(uBeamAngle));
   vec2 toFrag = xz / max(dist, 0.001);
   float dualAlign = abs(dot(toFrag, beamDir));
-  float beamPath = pow(dualAlign, 16.0) * smoothstep(6.0, 16.0, dist) * exp(-dist * 0.012);
-  float rippleCatch = 0.35 + 0.65 * clamp(dot(N.xz, beamDir) * 8.5 + 0.5, 0.0, 1.0);
-  col += vec3(1.0, 0.70, 0.30) * beamPath * rippleCatch * 0.36 * eastWaterCalm;
+  float beamCore = pow(dualAlign, 48.0) * smoothstep(7.0, 18.0, dist) * exp(-dist * 0.014);
+  float waveCrest = smoothstep(0.46, 0.90, wf.x);
+  float facetSpec = pow(max(dot(N.xz, beamDir) * 3.4 + 0.28, 0.0), 3.0);
+  float fineSparkle = waveCrest * facetSpec;
+  col += vec3(1.0, 0.78, 0.42) * beamCore * fineSparkle * 0.26 * (eastWaterCalm * eastWaterCalm);
 
   // Subtle dark-silver contact meniscus along island & quay edges
   float foam = exp(-coastD * 1.35) * (0.45 + 0.55 * wf.x);
@@ -320,10 +322,10 @@ varying float vAlong;
 
 void main() {
   float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-  float edge = pow(ndv, 3.0);
+  float edge = pow(ndv, 3.4);
   float nearFade = smoothstep(1.0, 0.86, vAlong);
-  float farFade = pow(smoothstep(0.0, 0.88, vAlong), 1.35);
-  float alpha = edge * nearFade * farFade * 0.17;
+  float farFade = pow(smoothstep(0.0, 0.88, vAlong), 1.45);
+  float alpha = edge * nearFade * farFade * 0.145;
   gl_FragColor = vec4(1.0, 0.76, 0.38, alpha);
 }
 `;
