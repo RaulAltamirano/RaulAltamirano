@@ -16,9 +16,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 HERO_PLATE = ROOT / "site/assets/shipyard-hero.webp"
 
-# Exact Blender-projected Fresnel lantern UV inside shipyard-hero.webp (1600x1000)
-LANTERN_U = 0.6239
-LANTERN_V = 0.3431
+# Exact Blender-projected Fresnel lantern UV inside shipyard-hero.webp (1600x1000, Round 4)
+LANTERN_U = 0.6763
+LANTERN_V = 0.3683
 
 
 def smil(enabled: bool, tag: str, attrs: str) -> str:
@@ -34,26 +34,26 @@ def encode_bay_plate(crop_box: tuple[int, int, int, int]) -> str:
 
 
 def build_hero(animated: bool, bay_b64: str, lx: float, ly: float) -> str:
-    # Single soft beam slowly sweeping across the misty harbor (18s seamless loop)
+    # Single soft beam sweeping clearly and calmly across the misty harbor (16s seamless loop)
     beam_sweep = smil(
         animated,
         "animateTransform",
         f'attributeName="transform" type="rotate" '
-        f'values="-4 {lx:.1f} {ly:.1f}; 9 {lx:.1f} {ly:.1f}; -4 {lx:.1f} {ly:.1f}" '
+        f'values="-14 {lx:.1f} {ly:.1f}; 16 {lx:.1f} {ly:.1f}; -14 {lx:.1f} {ly:.1f}" '
         'keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" '
-        'dur="18s" repeatCount="indefinite"',
+        'dur="16s" repeatCount="indefinite"',
     )
     beam_op = smil(
         animated,
         "animate",
-        'attributeName="opacity" values="0.48;0.82;0.48" '
+        'attributeName="opacity" values="0.34;0.92;0.34" '
         'keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" '
-        'dur="18s" repeatCount="indefinite"',
+        'dur="16s" repeatCount="indefinite"',
     )
     lantern_pulse = smil(
         animated,
         "animate",
-        'attributeName="opacity" values="0.62;0.92;0.62" dur="9s" repeatCount="indefinite"',
+        'attributeName="opacity" values="0.56;0.96;0.56" dur="8s" repeatCount="indefinite"',
     )
 
     label = (
@@ -129,11 +129,11 @@ def build_hero(animated: bool, bay_b64: str, lx: float, ly: float) -> str:
     <g transform="translate(548 24)">
       <image href="data:image/jpeg;base64,{bay_b64}" x="0" y="0" width="708" height="512" preserveAspectRatio="xMidYMid slice"/>
 
-      <!-- Single soft volumetric Fresnel beam sweeping calmly across the coastal mist -->
-      <g opacity="0.68" filter="url(#beam-soft)">
+      <!-- Single soft volumetric Fresnel beam sweeping clearly across the coastal mist -->
+      <g opacity="0.78" filter="url(#beam-soft)">
         {beam_op}
         <g>{beam_sweep}
-          <polygon points="{lx:.1f},{ly:.1f} -60,{ly - 72:.1f} -60,{ly + 92:.1f}" fill="url(#beam-grad)"/>
+          <polygon points="{lx:.1f},{ly:.1f} -90,{ly - 92:.1f} -90,{ly + 110:.1f}" fill="url(#beam-grad)"/>
         </g>
       </g>
 
@@ -149,8 +149,8 @@ def build_hero(animated: bool, bay_b64: str, lx: float, ly: float) -> str:
 
 def main() -> None:
     # Crop shipyard-hero.webp (1600x1000) focusing cleanly on warehouse + lighthouse + all 4 complete boats
-    # Crop box: x=220..1600 (w=1380), y=0..1000 (h=1000) -> exact 1.38 aspect matching 708x512 (1.383)!
-    x0, y0, x1, y1 = 220, 0, 1600, 1000
+    # Crop box: x=310..1580 (w=1270), y=40..960 (h=920) -> 1.380 aspect matching 708x512 (1.383)!
+    x0, y0, x1, y1 = 310, 40, 1580, 960
     bay_b64 = encode_bay_plate((x0, y0, x1, y1))
 
     # Project exact lantern coordinates into the 708x512 vitrine
