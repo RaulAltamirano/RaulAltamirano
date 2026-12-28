@@ -21,7 +21,7 @@
 <link rel="preload" href="./assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/shipyard-hero.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="./css/styles.css">
-<noscript><style>.js-only{display:none!important}.bay-still,.qobuz-still{opacity:1!important}.mobile-nav-fallback{display:flex!important}</style></noscript>
+<noscript><style>.js-only{display:none!important}.bay-still,.qobuz-still{opacity:1!important}@media(max-width:680px){.header-inner{flex-wrap:wrap;padding-block:6px}.primary-nav{display:flex!important;flex-wrap:wrap;gap:2px 12px;width:100%;border-top:1px solid var(--rule-dark);padding-top:4px}}</style></noscript>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script type="module" src="./js/main.js"></script>
 </head>
@@ -151,44 +151,12 @@
         </dl>
       </div>
 
-      <div class="qobuz-deck">
-        <div class="player-window" aria-label="Illustrative Linux desktop audio player interface">
-          <div class="player-chrome">
-            <span class="player-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="player-output">PipeWire · ALSA · Native rate</span>
-          </div>
-          <div class="player-body">
-            <div class="player-glyph" aria-hidden="true">
-              <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
-                <rect x="1" y="1" width="62" height="62" rx="4" fill="#181613" stroke="#363028"/>
-                <circle cx="32" cy="32" r="20" stroke="#4a4238" stroke-width="1"/>
-                <circle cx="32" cy="32" r="13" stroke="#7c6346" stroke-width="1"/>
-                <circle cx="32" cy="32" r="5" fill="#dca054"/>
-              </svg>
-            </div>
-            <div class="player-meta">
-              <p class="player-track">Nocturne IV (Study)</p>
-              <p class="player-artist">Signal Ensemble · Session 04</p>
-              <p class="player-format">FLAC · 24-bit / 192 kHz</p>
-            </div>
-          </div>
-          <div class="player-progress">
-            <div class="player-bar"><span class="player-bar-fill"></span></div>
-            <div class="player-times">
-              <span class="player-elapsed">01:42</span>
-              <span>04:18</span>
-            </div>
-          </div>
-          <div class="player-controls" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M3 3h1.5v10H3V3zm2.8 5L13 3.2v9.6L5.8 8z"/></svg>
-            <span class="player-play-pill">
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx="0.6"/><rect x="9.5" y="2.5" width="3" height="11" rx="0.6"/></svg>
-            </span>
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M11.5 3H13v10h-1.5V3zM3 3.2L10.2 8 3 12.8V3.2z"/></svg>
-          </div>
+      <div class="viz-console js-only" aria-label="Visualizer controls">
+        <div class="viz-head">
+          <span class="viz-active-name" id="viz-active-name">Mercury</span>
+          <canvas class="viz-signal" id="qobuz-signal" width="240" height="28" aria-hidden="true"></canvas>
         </div>
-
-        <div class="viz-switcher js-only" role="group" aria-label="Visualizer mode">
+        <div class="viz-switcher" role="group" aria-label="Visualizer mode">
           <button type="button" class="viz-btn is-active" data-viz="mercury" aria-pressed="true">Mercury</button>
           <button type="button" class="viz-btn" data-viz="velour" aria-pressed="false">Velour</button>
           <button type="button" class="viz-btn" data-viz="topo" aria-pressed="false">Topography</button>

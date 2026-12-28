@@ -15,13 +15,13 @@
 
   --obsidian: #100f0d;
   --obsidian-soft: #171512;
-  --bone: #f2ece2;
-  --bone-soft: #c4bcb0;
-  --bone-muted: #a69e91;
+  --bone: #f4eee4;
+  --bone-soft: #e2dbd0;
+  --bone-muted: #d0c8bc;
   --rule-dark: #2c2823;
 
   --amber-light: #8a4a12;  /* >= 6.2:1 on #f4f0e8 */
-  --amber-dark: #dca054;   /* >= 7.6:1 on #100f0d */
+  --amber-dark: #efb86c;   /* >= 8.4:1 on #100f0d, >= 5.2:1 on dark dusk */
 
   --header-h: 64px;
   --gutter: clamp(20px, 4.2vw, 64px);
@@ -149,18 +149,22 @@ body.in-dark .site-header {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
   font-weight: 650;
   font-size: 15px;
   letter-spacing: -0.015em;
   text-decoration: none;
   white-space: nowrap;
-  padding: 10px 0;
+  padding: 0 2px;
 }
 
 .primary-nav {
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2.4vw, 32px);
+  gap: clamp(8px, 1.8vw, 24px);
   font-size: 14px;
   font-weight: 550;
   color: var(--ink-soft);
@@ -169,8 +173,13 @@ body.in-dark .site-header {
 body.in-dark .primary-nav { color: var(--bone-soft); }
 
 .primary-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
   text-decoration: none;
-  padding: 10px 0;
   white-space: nowrap;
   transition: color 150ms ease;
 }
@@ -396,9 +405,20 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 }
 
 .shipyard-copy {
-  max-width: 390px;
-  margin-left: auto;
+  max-width: 400px;
+  margin-left: 0;
+  padding: 26px 28px;
+  background: rgba(14, 13, 11, 0.86);
+  border-left: 2px solid var(--amber-dark);
   pointer-events: auto;
+}
+
+/* When live 3D bay is active on desktop (> 860 px), camera reserves the darkened right sea cleanly */
+body.bay-3d-live .shipyard-copy {
+  margin-left: auto;
+  padding: 0;
+  background: transparent;
+  border-left: 0;
 }
 
 .hero-copy h1 {
@@ -487,12 +507,12 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 .plain-specs dd { color: var(--bone); font-weight: 550; text-align: right; }
 
 /* =========================================================================
-   FULL-BLEED CINEMA STAGE: QOBUZ PLAYER (CONTINUOUS DISSOLVE + DESKTOP WINDOW)
+   FULL-BLEED CINEMA STAGE: QOBUZ PLAYER (CONTINUOUS DISSOLVE + REAL CONTROLS)
    ========================================================================= */
 .qobuz-cinema {
   position: relative;
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: calc(100vh - var(--header-h) + 2px);
+  min-height: calc(100svh - var(--header-h) + 2px);
   display: flex;
   align-items: flex-end;
   background: #0b0a09;
@@ -538,27 +558,27 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 
 .qobuz-stage.is-live .qobuz-canvas { opacity: 1; }
 .qobuz-stage.is-live .qobuz-still { opacity: 0; pointer-events: none; }
-.qobuz-cinema.no-webgl .viz-switcher { display: none; }
+.qobuz-cinema.no-webgl .viz-console { display: none; }
 
 .qobuz-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(11, 10, 9, 0.72) 0%, rgba(11, 10, 9, 0.30) 36%, rgba(11, 10, 9, 0.04) 64%, rgba(11, 10, 9, 0.10) 100%),
-    linear-gradient(180deg, rgba(11, 10, 9, 0.16) 0%, rgba(11, 10, 9, 0) 28%, rgba(11, 10, 9, 0.68) 100%);
+    linear-gradient(90deg, rgba(11, 10, 9, 0.80) 0%, rgba(11, 10, 9, 0.48) 38%, rgba(11, 10, 9, 0.06) 66%, rgba(11, 10, 9, 0.14) 100%),
+    linear-gradient(180deg, rgba(11, 10, 9, 0.16) 0%, rgba(11, 10, 9, 0) 26%, rgba(11, 10, 9, 0.78) 100%);
 }
 
 .qobuz-overlay {
   position: relative;
   z-index: 3;
-  padding-top: calc(var(--header-h) + 56px);
-  padding-bottom: clamp(44px, 6vh, 76px);
+  padding-top: clamp(32px, 5vh, 56px);
+  padding-bottom: clamp(36px, 5vh, 56px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 32px 48px;
+  gap: 28px 48px;
 }
 
 .qobuz-copy {
@@ -568,142 +588,42 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 .legal-note {
   margin-top: 14px;
   font-size: 13.5px;
-  color: var(--bone-muted);
+  color: #dcd5c9;
   padding-left: 12px;
   border-left: 2px solid var(--amber-dark);
 }
 
-.qobuz-deck {
+/* Sober, matte architectural visualizer console (ZERO frosted glass, ZERO fake buttons!) */
+.viz-console {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  width: min(370px, 100%);
-}
-
-/* Sober Linux desktop player illustration integrated into the visualizer stage */
-.player-window {
-  background: rgba(18, 16, 14, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(242, 236, 226, 0.15);
-  border-radius: 6px;
-  padding: 14px 16px 15px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
-}
-
-.player-chrome {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 12px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid rgba(242, 236, 226, 0.09);
+  width: min(352px, 100%);
+  padding: 14px 16px;
+  background: #141210;
+  border: 1px solid rgba(242, 236, 226, 0.16);
+  border-radius: 3px;
 }
 
-.player-dots {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.player-dots i {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(242, 236, 226, 0.24);
-}
-
-.player-output {
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--bone-muted);
-  letter-spacing: 0.01em;
-}
-
-.player-body {
+.viz-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 13px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.player-glyph {
-  flex-shrink: 0;
-  line-height: 0;
-}
-
-.player-meta {
-  min-width: 0;
-}
-
-.player-track {
-  font-size: 15.5px;
+.viz-active-name {
+  font-size: 14px;
   font-weight: 650;
   color: var(--bone);
-  line-height: 1.25;
+  white-space: nowrap;
 }
 
-.player-artist {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--bone-soft);
-}
-
-.player-format {
-  margin-top: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--amber-dark);
-}
-
-.player-progress {
-  margin-top: 14px;
-}
-
-.player-bar {
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(242, 236, 226, 0.14);
-  overflow: hidden;
-}
-
-.player-bar-fill {
+.viz-signal {
+  width: 100%;
+  max-width: 210px;
+  height: 26px;
   display: block;
-  height: 100%;
-  width: 39.5%;
-  background: var(--amber-dark);
-  border-radius: 2px;
-  transition: width 900ms linear;
-}
-
-.player-times {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--bone-muted);
-}
-
-.player-controls {
-  margin-top: 10px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  color: var(--bone-soft);
-}
-
-.player-play-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--bone);
-  color: var(--obsidian);
 }
 
 .viz-switcher {
@@ -715,10 +635,11 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 
 .viz-btn {
   min-height: 44px;
-  padding: 0 12px;
+  min-width: 44px;
+  padding: 0 10px;
   border: 1px solid rgba(242, 236, 226, 0.22);
-  border-radius: 3px;
-  background: rgba(20, 18, 15, 0.88);
+  border-radius: 2px;
+  background: #1c1915;
   color: var(--bone-soft);
   font: 550 13.5px/1 "Schibsted Grotesk", system-ui, sans-serif;
   text-align: center;
@@ -779,16 +700,22 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 }
 
 .work-piece-a {
-  grid-template-columns: minmax(260px, 460px) 1fr;
+  grid-template-columns: minmax(260px, 470px) 1fr;
 }
+
+.work-piece-a .work-media { aspect-ratio: 4 / 3; }
 
 .work-piece-b {
-  grid-template-columns: 1fr minmax(260px, 430px);
+  grid-template-columns: 1fr minmax(260px, 500px);
 }
 
+.work-piece-b .work-media { aspect-ratio: 16 / 10; }
+
 .work-piece-c {
-  grid-template-columns: minmax(260px, 490px) 1fr;
+  grid-template-columns: minmax(240px, 420px) 1fr;
 }
+
+.work-piece-c .work-media { aspect-ratio: 3 / 2; }
 
 .work-media {
   overflow: hidden;
@@ -930,6 +857,9 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 }
 
 .contact-email a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--bone);
   text-decoration-color: var(--amber-dark);
 }
@@ -973,9 +903,13 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 }
 
 .contact-links dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
   color: var(--bone);
   text-decoration-color: #5b5347;
-  padding: 8px 0;
+  padding: 0 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1000,17 +934,32 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
 }
 
 @media (max-width: 860px) {
+  /* Portrait tablet (820) & mobile (390): keep opening title over deep bottom obsidian water, clear of warehouse windows! */
+  .bay-still { object-position: 67% 42%; }
+  .bay-scrim {
+    background:
+      linear-gradient(180deg, rgba(16, 15, 13, 0.28) 0%, rgba(16, 15, 13, 0) 24%, rgba(16, 15, 13, 0) 56%, rgba(11, 10, 9, 0.86) 84%, rgba(11, 10, 9, 0.96) 100%);
+  }
+  .bay-stop-hero {
+    align-items: flex-end;
+    padding-bottom: 48px;
+  }
+  .hero-copy {
+    text-shadow: 0 2px 18px rgba(10, 9, 8, 0.85), 0 1px 4px rgba(10, 9, 8, 0.9);
+  }
   .bay-stop-shipyard {
     min-height: 100svh;
     align-items: flex-end;
     padding-top: 52svh;
     padding-bottom: 0;
   }
-  .bay-stop-shipyard .shipyard-copy {
+  .bay-stop-shipyard .shipyard-copy,
+  body.bay-3d-live .bay-stop-shipyard .shipyard-copy {
     max-width: none;
     margin-left: 0;
     margin-inline: calc(var(--gutter) * -1);
     padding: 46px var(--gutter) 52px;
+    border-left: 0;
     background: linear-gradient(180deg, rgba(11, 10, 9, 0) 0%, rgba(11, 10, 9, 0.92) 38px, #0b0a09 78px);
   }
 }
@@ -1019,48 +968,23 @@ body.in-dark .mobile-drawer a { border-bottom-color: var(--rule-dark); }
   .primary-nav { display: none; }
   .menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
 
-  .bay-still { object-position: 68% 42%; }
-  .bay-scrim {
-    background:
-      linear-gradient(180deg, rgba(16, 15, 13, 0.32) 0%, rgba(16, 15, 13, 0) 24%, rgba(16, 15, 13, 0) 58%, rgba(16, 15, 13, 0.88) 88%, rgba(16, 15, 13, 0.96) 100%);
-  }
-  .bay-stop-hero {
-    align-items: flex-end;
-    padding-bottom: 44px;
-  }
-  /* Dedicated space on mobile: upper ~52% shows the complete tugboat & lighthouse unobstructed, lower band holds Shipyard copy */
-  .bay-stop-shipyard {
-    min-height: 100svh;
-    align-items: flex-end;
-    padding-top: 52svh;
-    padding-bottom: 0;
-  }
-  .bay-stop-shipyard .shipyard-copy {
-    max-width: none;
-    margin-left: 0;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 46px var(--gutter) 52px;
-    background: linear-gradient(180deg, rgba(11, 10, 9, 0) 0%, rgba(11, 10, 9, 0.92) 38px, #0b0a09 78px);
-  }
+  /* Mobile Qobuz: reserve clean unobstructed upper 44svh window to admire the live visualizer! */
   .qobuz-cinema {
     min-height: auto;
   }
   .qobuz-scrim {
     background:
-      linear-gradient(180deg, rgba(11, 10, 9, 0.22) 0%, rgba(11, 10, 9, 0.44) 30%, rgba(11, 10, 9, 0.90) 68%, rgba(11, 10, 9, 0.96) 100%);
+      linear-gradient(180deg, rgba(11, 10, 9, 0.14) 0%, rgba(11, 10, 9, 0) 28%, rgba(11, 10, 9, 0.84) 48%, rgba(11, 10, 9, 0.96) 64%, #0b0a09 100%);
   }
   .qobuz-overlay {
-    padding-top: 24px;
+    padding-top: 44svh;
     padding-bottom: 36px;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: 18px;
   }
-  .qobuz-deck {
+  .viz-console {
     width: 100%;
-  }
-  .player-window {
-    padding: 12px 14px 13px;
   }
   .viz-btn {
     padding: 0 8px;
