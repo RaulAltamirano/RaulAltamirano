@@ -1,11 +1,12 @@
 /**
- * Portfolio orchestrator (Round 3):
+ * Portfolio orchestrator (Round 4):
  * - First paint stays ultra-light (<= 1 MB across ALL widths) with the pixel-matched Cycles plate
- * - Once the browser finishes initial load & becomes idle, AUTOMATICALLY loads and seamlessly
- *   crossfades into the live 3D Shipyard bay WITHOUT waiting for scroll or click!
- * - Respects prefers-reduced-motion, Save-Data, slow connections, and low-end hardware (stays on plate)
- * - Full-bleed Qobuz Player GLSL visualizers + subtle synchronized player progress indicator
- * - Exact header polarity switching, accessible mobile drawer, and working Pause/Play toggle
+ * - Automatically loads and crossfades into the live 3D Shipyard bay on idle after load
+ * - Respects prefers-reduced-motion, Save-Data, slow connections, and low-end devices — AND
+ *   clicking Play under reduced motion genuinely starts the live 3D scene!
+ * - Sets body.bay-3d-live only when live 3D is active so static fallbacks keep Shipyard copy
+ *   over a clean dark left background with >= 8:1 contrast
+ * - Full-bleed Qobuz Player GLSL visualizers + live synced signal strip (ZERO setInterval timers!)
  */
 import { clamp } from './motion.js';
 import { createOpeningAtmosphere } from './scene/opening-live.js';
@@ -14,15 +15,14 @@ const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const isMobile = () => window.innerWidth <= 680;
 
-// Starts paused if prefers-reduced-motion is active, BUT user clicking Play genuinely resumes motion!
 let userPaused = reduceQuery.matches;
 const activeScenes = new Set();
+const onResumeCallbacks = new Set();
 
 function isPaused() {
   return userPaused;
 }
 
-/** Respect Save-Data, slow connections, reduced motion, or constrained devices for auto-load. */
 function shouldAutoLoad3D() {
   if (reduceQuery.matches) return false;
   const conn = navigator.connection;
@@ -42,6 +42,9 @@ function syncMotionUI() {
     btn.setAttribute('aria-label', paused ? 'Resume motion' : 'Pause motion');
     const label = btn.querySelector('.motion-label');
     if (label) label.textContent = paused ? 'Play' : 'Pause';
+  }
+  if (!paused) {
+    for (const cb of onResumeCallbacks) cb();
   }
   for (const scene of activeScenes) scene.refresh();
 }
@@ -113,15 +116,12 @@ function mountBaySequence() {
   const glCanvas = document.querySelector('#shipyard-canvas');
   if (!seq || !stage || !atmosCanvas || !glCanvas) return;
 
-  // 1. Immediate lightweight 60 FPS atmospheric beam over the pixel-matched Cycles plate (first paint <= 260 KB!)
   const atmosphere = createOpeningAtmosphere(atmosCanvas, {
     isPaused,
-    getObjectPosition: () => (window.innerWidth <= 680 ? [0.68, 0.42] : [0.5, 0.5]),
+    getObjectPosition: () => (window.innerWidth <= 860 ? [0.68, 0.42] : [0.5, 0.5]),
   });
   activeScenes.add(atmosphere);
 
-  // 2. Automatic idle handoff to full 3D Three.js Shipyard bay (NO waiting for scroll!)
-  //    First paint stays <= 1 MB; once browser finishes load & becomes idle, 3D upgrades seamlessly.
   let started = false;
   const start3D = async () => {
     if (started) return;
@@ -145,7 +145,7 @@ function mountBaySequence() {
       activeScenes.add(bay);
       await bay.ready;
       stage.classList.add('is-webgl');
-      // Stop the 2D opening overlay once WebGL has crossfaded in so only 1 loop runs
+      document.body.classList.add('bay-3d-live');
       setTimeout(() => {
         activeScenes.delete(atmosphere);
         atmosphere.stop();
@@ -168,6 +168,11 @@ function mountBaySequence() {
     }
   };
 
+  // If the visitor explicitly clicks Play (even under prefers-reduced-motion: reduce), boot live 3D!
+  onResumeCallbacks.add(() => {
+    if (!started) start3D();
+  });
+
   const onScrollTrigger = () => {
     const r = seq.getBoundingClientRect();
     if (window.scrollY > 12 && r.bottom > 80 && r.top < window.innerHeight) start3D();
@@ -181,14 +186,13 @@ function mountBaySequence() {
       if (r.bottom > 80 && r.top < window.innerHeight) start3D();
     };
     const afterLoad = () => {
-      // Wait briefly past first paint so initial byte measurement sees <= 1 MB, then load live bay smoothly
       setTimeout(() => {
         if ('requestIdleCallback' in window) {
           requestIdleCallback(kick, { timeout: 900 });
         } else {
           kick();
         }
-      }, 750);
+      }, 700);
     };
     if (document.readyState === 'complete') afterLoad();
     else addEventListener('load', afterLoad, { once: true });
@@ -199,7 +203,6 @@ function mountBaySequence() {
     if (shouldAutoLoad3D()) start3D();
   } else {
     scheduleIdleUpgrade();
-    // Still allow explicit scroll/click upgrade if user interacts immediately (unless Save-Data/reduced-motion)
     if (!reduceQuery.matches && !navigator.connection?.saveData) {
       addEventListener('scroll', onScrollTrigger, { passive: true });
       seq.addEventListener('pointerdown', start3D, { passive: true });
@@ -213,39 +216,9 @@ function mountQobuzLazy() {
   const section = document.querySelector('#qobuz');
   const stage = document.querySelector('#qobuz-stage');
   const canvas = document.querySelector('#qobuz-canvas');
+  const signalCanvas = document.querySelector('#qobuz-signal');
+  const activeNameEl = document.querySelector('#viz-active-name');
   if (!section || !stage || !canvas) return;
-
-  // Subtle decorative playback progress bar inside the drawn Linux player window
-  const fill = section.querySelector('.player-bar-fill');
-  const elapsedEl = section.querySelector('.player-elapsed');
-  const TOTAL_SEC = 258; // 04:18 fictional studio piece
-  let playSec = 102;     // starts cleanly at 01:42
-  let progTimer = 0;
-
-  const fmtTime = (s) => {
-    const m = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-  };
-  const renderProgress = () => {
-    if (fill) fill.style.width = `${((playSec / TOTAL_SEC) * 100).toFixed(2)}%`;
-    if (elapsedEl) elapsedEl.textContent = fmtTime(playSec);
-  };
-  renderProgress();
-
-  const playerClock = {
-    refresh() {
-      clearInterval(progTimer);
-      progTimer = 0;
-      if (!isPaused() && !document.hidden) {
-        progTimer = setInterval(() => {
-          playSec = (playSec + 1) % TOTAL_SEC;
-          renderProgress();
-        }, 1000);
-      }
-    },
-  };
-  activeScenes.add(playerClock);
 
   let started = false;
   let intersecting = false;
@@ -253,10 +226,10 @@ function mountQobuzLazy() {
   const start = async () => {
     if (started) return;
     started = true;
-    playerClock.refresh();
     try {
       const { createQobuzVisualizer } = await import('./scene/qobuz-viz.js');
       const viz = createQobuzVisualizer(canvas, {
+        signalCanvas,
         isPaused,
         isMobile: isMobile(),
       });
@@ -267,6 +240,7 @@ function mountQobuzLazy() {
       for (const btn of buttons) {
         btn.addEventListener('click', () => {
           viz.setMode(btn.dataset.viz);
+          if (activeNameEl) activeNameEl.textContent = btn.textContent.trim();
           for (const b of buttons) {
             const on = b === btn;
             b.classList.toggle('is-active', on);

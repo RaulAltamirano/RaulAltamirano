@@ -11,7 +11,7 @@
 
 const IMG_W = 1600;
 const IMG_H = 1000;
-const LANTERN_U = 0.6877;
+const LANTERN_U = 0.6763;
 const LANTERN_V = 0.3683;
 
 function mapCoverPoint(u, v, vw, vh, objX = 0.5, objY = 0.5) {

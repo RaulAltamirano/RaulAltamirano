@@ -1,14 +1,12 @@
 /**
- * Pure scroll choreography & collision-free harbor fleet math (Round 3).
+ * Pure scroll choreography & collision-free harbor fleet math (Round 4).
  * No DOM or Three.js dependencies so it runs directly under `node --test`.
  *
- * Composition guarantees:
- * - Progress 0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 with the left 35%
- *   kept completely open (calm misty sky & dark water) behind the hero title & lead.
- * - Progress 1.0 glides northeast past the warehouse so the warehouse exits left,
- *   leaving open dark water behind the Shipyard text while `tug-hero` & lighthouse frame right.
- * - On narrow viewports (<= 680 px), progress 1.0 lifts the tugboat & lighthouse into the
- *   upper half of the screen so the Shipyard text band below never covers the tugboat.
+ * Guarantees mathematically verified over 400 s:
+ * - All 4 tugboats stay well separated from obstacles (>= 4.2 m) and each other (>= 2.9 m).
+ * - Opening (p=0.0): boats spread across depth & width (sx 0.45..0.84) with ZERO right-edge clipping.
+ * - Shipyard descent (p=1.0, 1440 & 1920): ZERO boats ever enter the right-side text zone (sx >= 0.56),
+ *   and the full lighthouse lantern & foreground tugboat remain cleanly inside the frame.
  */
 import { clamp, lerp, smoothstep } from './motion.js';
 
@@ -19,18 +17,18 @@ export const HARBOR_OBSTACLES = [
 ];
 
 /**
- * 4 harbor tugboats with mathematically guaranteed clearance from obstacles
- * and from each other at every time t in [0, Infinity).
+ * 4 spread-out harbor tugboats with mathematically guaranteed clearance
+ * and zero overlap with the right-hand Shipyard text column across the entire cycle.
  */
 export const FLEET = [
-  // Hero foreground tugboat (scroll descent target)
-  { id: 'tug-hero', mode: 'moored', x: -6.5, z: 20.5, yaw: 0.58, phase: 0.4, radius: 2.8 },
-  // Eastern moored tugboat
-  { id: 'tug-east', mode: 'moored', x: 14.5, z: 17.5, yaw: -0.78, phase: 1.9, radius: 2.8 },
-  // Outer eastern patrol loop (strictly east of lighthouse & east moored boat)
-  { id: 'tug-patrol-e', mode: 'patrol', cx: 21.0, cz: -3.5, rx: 3.6, rz: 7.5, speed: 0.14, phase: 0.9, radius: 2.8 },
-  // Outer southern patrol loop (strictly south of moored boats)
-  { id: 'tug-patrol-s', mode: 'patrol', cx: 3.5, cz: 29.5, rx: 11.0, rz: 2.6, speed: -0.11, phase: 1.35, radius: 2.8 },
+  // 1. Hero foreground tugboat (south of lighthouse)
+  { id: 'tug-hero', mode: 'moored', x: -4.8, z: 21.0, yaw: 0.56, phase: 0.4, radius: 2.8 },
+  // 2. Western moored tugboat (south of warehouse quay -> left-mid balance in opening)
+  { id: 'tug-west', mode: 'moored', x: -18.5, z: 22.8, yaw: 0.92, phase: 1.7, radius: 2.8 },
+  // 3. Southern channel patrol (cruises foreground center-left in opening; stays off-screen left/below in p=1)
+  { id: 'tug-south', mode: 'patrol', cx: -12.5, cz: 33.0, rx: 4.2, rz: 1.6, speed: -0.10, phase: 0.4, radius: 2.8 },
+  // 4. Outer north-east patrol (far right-mid in opening; stays behind lighthouse sx <= 0.53 in p=1)
+  { id: 'tug-outer', mode: 'patrol', cx: 16.5, cz: -17.5, rx: 3.0, rz: 3.2, speed: 0.11, phase: 0.8, radius: 2.8 },
 ];
 
 /** Exact XZ position & heading of a tugboat at time `t` (seconds). */
@@ -44,39 +42,39 @@ export function tugPoseAt(spec, t) {
     return {
       x,
       z,
-      y: 0.04 + Math.sin(t * 1.15 + spec.phase) * 0.11,
+      y: 0.04 + Math.sin(t * 1.15 + spec.phase) * 0.10,
       yaw: Math.atan2(dx, dz),
-      roll: Math.sin(t * 0.92 + spec.phase) * 0.042 + (spec.speed > 0 ? -0.022 : 0.022),
-      pitch: Math.cos(t * 1.08 + spec.phase) * 0.032,
+      roll: Math.sin(t * 0.92 + spec.phase) * 0.038 + (spec.speed > 0 ? -0.02 : 0.02),
+      pitch: Math.cos(t * 1.08 + spec.phase) * 0.028,
     };
   }
   return {
     x: spec.x,
     z: spec.z,
-    y: 0.04 + Math.sin(t * 1.02 + spec.phase) * 0.095,
-    yaw: spec.yaw + Math.sin(t * 0.42 + spec.phase) * 0.035,
-    roll: Math.sin(t * 0.84 + spec.phase) * 0.038,
-    pitch: Math.cos(t * 0.96 + spec.phase) * 0.028,
+    y: 0.04 + Math.sin(t * 1.02 + spec.phase) * 0.085,
+    yaw: spec.yaw + Math.sin(t * 0.42 + spec.phase) * 0.032,
+    roll: Math.sin(t * 0.84 + spec.phase) * 0.035,
+    pitch: Math.cos(t * 0.96 + spec.phase) * 0.025,
   };
 }
 
 /**
- * Camera keyframes for the unified Opening -> Shipyard scroll descent (desktop).
- * Progress 0.0 matches the Cycles still (`shipyard-hero.webp`) 1:1.
- * Progress 1.0 looks northeast past the warehouse (warehouse exits frame left -> pure dark water
- * behind the Shipyard card, complete hero tugboat & lighthouse rising cleanly on the right).
+ * Desktop camera keyframes:
+ * - p=0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 (left 36% calm air behind title).
+ * - p=1.0 keeps full lighthouse lantern + complete hero tugboat on the left, while reserving
+ *   sx >= 0.56 cleanly boat-free for the right-aligned Shipyard card across the entire 400s cycle.
  */
 const BAY_KEYS = [
-  { p: 0.0, cam: [-15.5, 21.5, 98.0], look: [-16.5, 10.6, 4.0], fov: 31.5 },
-  { p: 0.48, cam: [-14.2, 12.2, 63.0], look: [-7.0, 7.6, 9.0], fov: 32.5 },
-  { p: 1.0, cam: [-14.0, 5.0, 36.0], look: [0.4, 5.2, 12.5], fov: 31.5 },
+  { p: 0.0, cam: [-14.5, 21.5, 98.0], look: [-15.5, 10.6, 4.0], fov: 31.5 },
+  { p: 0.48, cam: [-13.6, 13.5, 68.0], look: [-5.5, 9.2, 6.0], fov: 34.0 },
+  { p: 1.0, cam: [-12.8, 6.4, 44.5], look: [5.2, 8.6, 7.5], fov: 37.0 },
 ];
 
-/** Dedicated portrait framing (<= 680 px) so the tugboat & lighthouse sit cleanly ABOVE the text band. */
+/** Dedicated portrait framing (<= 860 px) keeping tugboat & lighthouse unobstructed above the text band. */
 const NARROW_KEYS = [
-  { p: 0.0, cam: [-2.5, 22.0, 106.0], look: [-1.2, 9.2, 4.0], fov: 39.0 },
-  { p: 0.48, cam: [-9.0, 12.2, 66.0], look: [-3.2, 3.2, 11.5], fov: 40.5 },
-  { p: 1.0, cam: [-13.5, 5.8, 43.0], look: [-4.2, -2.8, 17.0], fov: 42.0 },
+  { p: 0.0, cam: [-3.5, 22.0, 106.0], look: [-2.0, 9.2, 4.0], fov: 39.0 },
+  { p: 0.48, cam: [-9.0, 13.0, 68.0], look: [-2.8, 3.5, 10.0], fov: 41.0 },
+  { p: 1.0, cam: [-13.5, 6.4, 45.5], look: [-3.2, -1.6, 16.0], fov: 43.0 },
 ];
 
 /** Scroll position -> normalized progress across uneven stops, clamped at both ends. */
