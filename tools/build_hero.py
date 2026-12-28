@@ -102,13 +102,13 @@ def build_hero(animated: bool, bay_b64: str, lx: float, ly: float) -> str:
     <line x1="52" y1="286" x2="500" y2="286" stroke="#d5cdc0" stroke-width="1"/>
 
     <text x="52" y="318" font-size="15.5" font-weight="700" fill="#161412">Shipyard</text>
-    <text x="128" y="318" font-size="13" fill="#8a4a12">In development</text>
+    <text x="500" y="318" text-anchor="end" font-size="13" fill="#8a4a12">In development</text>
     <text x="52" y="339" font-size="13.5" fill="#4d473f">Agent harbor · Rust, React, three.js, Blender</text>
 
     <line x1="52" y1="358" x2="500" y2="358" stroke="#e2dbd0" stroke-width="1"/>
 
     <text x="52" y="388" font-size="15.5" font-weight="700" fill="#161412">Qobuz Player</text>
-    <text x="162" y="388" font-size="13" fill="#8a4a12">Unofficial, personal</text>
+    <text x="500" y="388" text-anchor="end" font-size="13" fill="#8a4a12">Unofficial, personal</text>
     <text x="52" y="409" font-size="13.5" fill="#4d473f">Native-rate Linux audio · Rust, Symphonia, Tauri, SvelteKit</text>
 
     <line x1="52" y1="428" x2="500" y2="428" stroke="#e2dbd0" stroke-width="1"/>
@@ -117,8 +117,8 @@ def build_hero(animated: bool, bay_b64: str, lx: float, ly: float) -> str:
     <text x="52" y="479" font-size="13.5" fill="#4d473f">Public web repositories on GitHub</text>
 
     <line x1="52" y1="504" x2="500" y2="504" stroke="#d5cdc0" stroke-width="1"/>
-    <text x="52" y="530" font-size="13.5" font-weight="650" fill="#8a4a12">Open interactive portfolio</text>
-    <path d="M224 529 L232 521 M226 521 H232 V527" fill="none" stroke="#8a4a12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M52 529 L60 521 M54 521 H60 V527" fill="none" stroke="#8a4a12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="68" y="530" font-size="13.5" font-weight="650" fill="#8a4a12">Open interactive portfolio</text>
     <text x="500" y="530" text-anchor="end" font-size="12.5" fill="#5b544b">raulaltamirano.github.io/RaulAltamirano</text>
   </g>
 

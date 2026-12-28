@@ -112,15 +112,14 @@ vec3 vnoiseGrad(vec2 p) {
   );
 }
 
-// Irregular rotated wave octaves (eliminates parallel fabric lines completely, adds crisp near chop!)
+// Fast 2-octave rotated wave field with distance-scaled capillary frequency (33% fewer hashes, crisp near chop!)
 vec3 waterField(vec2 p, float t, float camDist) {
   const mat2 R1 = mat2(0.95, -0.31, 0.31, 0.95);
   const mat2 R2 = mat2(0.58,  0.81, -0.81, 0.58);
-  const mat2 R3 = mat2(-0.42, 0.91, -0.91, -0.42);
 
   vec2 warp = vec2(
-    sin(p.y * 0.13 + p.x * 0.07 + t * 0.34) * 1.45,
-    cos(p.x * 0.11 - p.y * 0.08 - t * 0.28) * 1.45
+    sin(p.y * 0.13 + p.x * 0.07 + t * 0.34) * 1.35,
+    cos(p.x * 0.11 - p.y * 0.08 - t * 0.28) * 1.35
   );
   vec2 pw = p + warp;
 
@@ -128,22 +127,14 @@ vec3 waterField(vec2 p, float t, float camDist) {
   vec3 g1 = vnoiseGrad(vec2(p1.x * 0.17 + t * 0.22, p1.y * 0.31 - t * 0.26));
   vec2 d1 = transpose(R1) * (g1.yz * vec2(0.17, 0.31));
 
+  float nearBoost = mix(1.0, 1.55, 1.0 - smoothstep(18.0, 58.0, camDist));
+  vec2 f2 = vec2(0.48, 0.76) * nearBoost;
   vec2 p2 = R2 * pw;
-  vec3 g2 = vnoiseGrad(vec2(p2.x * 0.46 - t * 0.31, p2.y * 0.72 + t * 0.35) + vec2(3.7, 8.1));
-  vec2 d2 = transpose(R2) * (g2.yz * vec2(0.46, 0.72));
+  vec3 g2 = vnoiseGrad(vec2(p2.x * f2.x - t * 0.34, p2.y * f2.y + t * 0.38) + vec2(3.7, 8.1));
+  vec2 d2 = transpose(R2) * (g2.yz * f2);
 
-  float val = g1.x * 0.58 + g2.x * 0.42;
-  vec2 grad = d1 * 0.58 + d2 * 0.42;
-
-  // Fine irregular capillary chop close to the camera during Shipyard descent
-  if (camDist < 54.0) {
-    float nearW = (1.0 - smoothstep(18.0, 54.0, camDist)) * 0.32;
-    vec2 p3 = R3 * p;
-    vec3 g3 = vnoiseGrad(vec2(p3.x * 1.55 + t * 0.58, p3.y * 2.15 - t * 0.64) + vec2(11.4, 2.9));
-    vec2 d3 = transpose(R3) * (g3.yz * vec2(1.55, 2.15));
-    val = mix(val, g3.x, nearW);
-    grad = grad * (1.0 - nearW) + d3 * nearW;
-  }
+  float val = g1.x * 0.56 + g2.x * 0.44;
+  vec2 grad = d1 * 0.56 + d2 * 0.44;
   return vec3(val, grad);
 }
 
@@ -208,26 +199,24 @@ void main() {
   float coastD = min(dFaro, dNave);
   float contactAO = 0.32 + 0.68 * smoothstep(0.0, 4.8, coastD);
 
-  // Per-tugboat physical contact AO shadow + inverted hull & cabin water reflection!
+  // Per-tugboat physical contact AO shadow + inverted hull & cabin water reflection (early-culled beyond 30 m!)
   float tugContact = 1.0;
   float tugReflDark = 0.0;
   vec3 tugReflTint = vec3(0.0);
   for (int i = 0; i < 4; i++) {
     vec2 tc = uTugs[i].xy;
-    float yaw = uTugs[i].z;
-    float cy = cos(yaw), sy = sin(yaw);
     vec2 rel = xz - tc;
-    // Rotate into boat's local forward/beam frame for tight elliptical hull shadow
-    vec2 loc = vec2(rel.x * cy - rel.y * sy, rel.x * sy + rel.y * cy);
-    float hullD = length(loc / vec2(1.95, 3.65));
-    // Deep contact occlusion right around the waterline so the hull sits IN the water
-    float ao = 1.0 - 0.78 * exp(-max(0.0, hullD - 0.65) * 2.2);
-    tugContact *= ao;
-
-    // Reflected ray silhouette of hull & cream cabin dancing on the ripples
+    float d2 = dot(rel, rel);
+    if (d2 > 900.0) continue;
+    if (d2 < 121.0) {
+      float yaw = uTugs[i].z;
+      float cy = cos(yaw), sy = sin(yaw);
+      vec2 loc = vec2(rel.x * cy - rel.y * sy, rel.x * sy + rel.y * cy);
+      float hullD = length(loc / vec2(1.95, 3.65));
+      tugContact *= 1.0 - 0.78 * exp(-max(0.0, hullD - 0.65) * 2.2);
+    }
     float sh = rayCylinderShadow(vWorldPos, R, tc, 2.35, 4.2);
     tugReflDark = max(tugReflDark, sh);
-    // Subtle pale hull/cabin reflection glint broken by wavelets
     float cabinG = rayColumnGlow(vWorldPos, R, vec3(tc.x, 1.9, tc.y), 1.35, 2.1, 0.045);
     tugReflTint += vec3(0.24, 0.22, 0.19) * cabinG * (0.35 + 0.65 * wf.x);
   }
@@ -265,7 +254,7 @@ void main() {
   col += warmAmber * rDoor * rippleBreak * 0.92;
   col += vec3(0.34, 0.28, 0.20) * rTower * (0.45 + 0.55 * rippleBreak);
 
-  if (uHasNave > 0.5) {
+  if (uHasNave > 0.5 && xz.x < 12.0) {
     float rWinL = rayColumnGlow(vWorldPos, R, vec3(-24.8, 4.2, 6.2), 1.20, 4.0, 0.020);
     float rWinC = rayColumnGlow(vWorldPos, R, vec3(-19.8, 4.4, 8.2), 1.45, 4.8, 0.016);
     float rWinR = rayColumnGlow(vWorldPos, R, vec3(-16.2, 4.0, 9.8), 1.25, 4.2, 0.018);
@@ -475,14 +464,15 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   const initPose = bayPoseAt(0, isNarrow());
   const camera = new THREE.PerspectiveCamera(initPose.fov, 16 / 10, 0.8, 1400);
 
-  const camX = new Spring(initPose.cam[0], 4.2);
-  const camY = new Spring(initPose.cam[1], 4.2);
-  const camZ = new Spring(initPose.cam[2], 4.2);
-  const lookX = new Spring(initPose.look[0], 4.4);
-  const lookY = new Spring(initPose.look[1], 4.4);
-  const lookZ = new Spring(initPose.look[2], 4.4);
-  const fovSp = new Spring(initPose.fov, 4.2);
+  const camX = new Spring(initPose.cam[0], 9.0);
+  const camY = new Spring(initPose.cam[1], 9.0);
+  const camZ = new Spring(initPose.cam[2], 9.0);
+  const lookX = new Spring(initPose.look[0], 9.6);
+  const lookY = new Spring(initPose.look[1], 9.6);
+  const lookZ = new Spring(initPose.look[2], 9.6);
+  const fovSp = new Spring(initPose.fov, 9.0);
   const pointer = { x: 0, y: 0 };
+  let lastScrollP = 0;
 
   const tugNodes = [];
   const allTextures = [];
@@ -588,11 +578,11 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
   }
 
   function adaptQuality(elapsed) {
-    if (isPhone || dpr <= 0.72) return;
+    if (isPhone || !onScreen || dpr <= 0.78) return;
     slowFrames = elapsed > SLOW_FRAME ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames < 24) return;
+    if (slowFrames < 18) return;
     slowFrames = 0;
-    dpr = Math.max(0.72, +(dpr - 0.14).toFixed(2));
+    dpr = Math.max(0.78, +(dpr - 0.11).toFixed(2));
     resize();
   }
 
@@ -613,12 +603,14 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     }
 
     const scrollP = clamp(getScrollProgress ? getScrollProgress() : 0, 0, 1);
+    const jumped = Math.abs(scrollP - lastScrollP) > 0.14;
+    lastScrollP = scrollP;
     const pose = bayPoseAt(scrollP, isNarrow());
 
     const px = pointer.x * (2.6 - scrollP * 1.4);
     const py = -pointer.y * (1.1 - scrollP * 0.5);
 
-    const step = (sp, target) => (paused ? sp.snap(target) : sp.step(target, dt));
+    const step = (sp, target) => (paused || jumped ? sp.snap(target) : sp.step(target, dt));
     const cx = step(camX, pose.cam[0] + px);
     const cy = step(camY, pose.cam[1] + py);
     const cz = step(camZ, pose.cam[2]);
@@ -636,9 +628,20 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     waterMat.uniforms.uCamPos.value.copy(camera.position);
   }
 
+  const targetEl = observeEl || canvas;
+  function isActuallyVisible() {
+    const r = targetEl.getBoundingClientRect();
+    const headerH = document.querySelector('#site-header')?.offsetHeight || 64;
+    return r.bottom > headerH + 2 && r.top < window.innerHeight;
+  }
+
   function draw(now) {
     frame = 0;
     if (disposed) return;
+    if (!isActuallyVisible()) {
+      onScreen = false;
+      return;
+    }
     const elapsed = last ? (now - last) / 1000 : 0;
     last = now;
     const dt = Math.min(elapsed || 1 / 60, MAX_FRAME);
@@ -663,6 +666,7 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
     cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
+    onScreen = isActuallyVisible();
     if (!onScreen || document.hidden) return;
     if (isPaused()) renderOnce();
     else frame = requestAnimationFrame(draw);
@@ -670,14 +674,19 @@ export function createShipyardScene(canvas, { observeEl, getScrollProgress, isPa
 
   const ac = new AbortController();
   document.addEventListener('visibilitychange', syncLoop, { signal: ac.signal });
+  addEventListener('scroll', () => {
+    const vis = isActuallyVisible();
+    if (vis !== onScreen) syncLoop();
+  }, { passive: true, signal: ac.signal });
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault(), { signal: ac.signal });
   canvas.addEventListener('webglcontextrestored', syncLoop, { signal: ac.signal });
 
+  // Exclude the fixed 64 px header so Shipyard stops IMMEDIATELY when anchored on #qobuz!
   const io = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+    onScreen = entry.isIntersecting && isActuallyVisible();
     syncLoop();
-  }, { threshold: 0.02 });
-  io.observe(observeEl || canvas);
+  }, { rootMargin: '-65px 0px 0px 0px', threshold: 0.01 });
+  io.observe(targetEl);
 
   const ro = new ResizeObserver(() => {
     resize();

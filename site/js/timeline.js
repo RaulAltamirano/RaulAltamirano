@@ -62,16 +62,17 @@ export function tugPoseAt(spec, t) {
 }
 
 /**
- * Desktop camera keyframes (Round 5):
+ * Desktop camera keyframes (Round 6):
  * - p=0.0 matches Blender Cycles `shipyard-hero.webp` 1:1 (left 34% calm air behind title).
- * - p=1.0 gives generous sky headroom above the crane (sy=0.141, 63 px below the 64 px header),
- *   frames the complete hero tugboat (sy=0.847), keeps mid-ground patrols strictly behind/separated,
- *   and reserves sx >= 0.56 completely boat-free for the right-aligned Shipyard card across 400 s.
+ * - p=0.42 shifts look_x early so NO boat ever passes under the right-aligned Shipyard text
+ *   during intermediate scrolling (max mid-east right edge <= 0.595 while text starts >= 0.65).
+ * - p=1.0 moves tug-west cleanly off the left frustum edge on BOTH 1440 and 1920 (ZERO clipped
+ *   boat at bottom-left), leaves ~41 px sky above the crane, and frames tug-hero completely.
  */
 const BAY_KEYS = [
   { p: 0.0, cam: [-14.5, 21.5, 98.0], look: [-15.5, 10.6, 4.0], fov: 31.5 },
-  { p: 0.48, cam: [-14.0, 13.8, 73.0], look: [-5.0, 11.0, 5.5], fov: 35.4 },
-  { p: 1.0, cam: [-13.5, 6.8, 52.0], look: [6.0, 11.6, 7.0], fov: 39.2 },
+  { p: 0.42, cam: [-9.2, 14.0, 74.0], look: [7.2, 10.9, 5.5], fov: 36.2 },
+  { p: 1.0, cam: [-6.8, 7.6, 56.5], look: [11.0, 10.8, 7.0], fov: 39.2 },
 ];
 
 /** Dedicated portrait framing (<= 860 px) keeping tugboat & lighthouse unobstructed above the text band. */

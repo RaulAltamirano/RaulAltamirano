@@ -120,9 +120,23 @@ function mountBaySequence() {
   const atmosphere = createOpeningAtmosphere(atmosCanvas, {
     isPaused,
     isPortrait: isPortraitBay,
+    plateKind: 'opening',
     getObjectPosition: () => (isPortraitBay() ? [0.5, 0.42] : [0.5, 0.5]),
   });
   activeScenes.add(atmosphere);
+
+  // Portrait Shipyard close-up shares the same lightweight native-DPR atmospheric motion on <= 860 px!
+  const portraitShipyardCanvas = document.querySelector('#shipyard-portrait-canvas');
+  if (portraitShipyardCanvas) {
+    const closeupAtmos = createOpeningAtmosphere(portraitShipyardCanvas, {
+      isPaused,
+      isPortrait: isPortraitBay,
+      plateKind: 'closeup',
+      onlyWhenPortrait: true,
+      getObjectPosition: () => [0.5, 0.5],
+    });
+    activeScenes.add(closeupAtmos);
+  }
 
   let started = false;
   const start3D = async () => {
@@ -227,14 +241,31 @@ function mountQobuzLazy() {
   const canvas = document.querySelector('#qobuz-canvas');
   const signalCanvas = document.querySelector('#qobuz-signal');
   const activeNameEl = document.querySelector('#viz-active-name');
+  const consoleEl = section?.querySelector('.viz-console');
   if (!section || !stage || !canvas) return;
 
+  const buttons = [...section.querySelectorAll('.viz-btn')];
+  let desiredMode = 'mercury';
+  let vizInstance = null;
   let started = false;
   let intersecting = false;
+
+  const applyButtonUI = (mode) => {
+    desiredMode = mode;
+    for (const b of buttons) {
+      const on = b.dataset.viz === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+      if (on && activeNameEl) activeNameEl.textContent = b.textContent.trim();
+    }
+    if (vizInstance) vizInstance.setMode(mode);
+  };
 
   const start = async () => {
     if (started) return;
     started = true;
+    io.disconnect();
+    removeEventListener('scroll', maybeStart);
     try {
       const { createQobuzVisualizer } = await import('./scene/qobuz-viz.js');
       const viz = createQobuzVisualizer(canvas, {
@@ -242,21 +273,10 @@ function mountQobuzLazy() {
         isPaused,
         isMobile: isMobile(),
       });
+      vizInstance = viz;
+      viz.setMode(desiredMode);
       activeScenes.add(viz);
       stage.classList.add('is-live');
-
-      const buttons = [...section.querySelectorAll('.viz-btn')];
-      for (const btn of buttons) {
-        btn.addEventListener('click', () => {
-          viz.setMode(btn.dataset.viz);
-          if (activeNameEl) activeNameEl.textContent = btn.textContent.trim();
-          for (const b of buttons) {
-            const on = b === btn;
-            b.classList.toggle('is-active', on);
-            b.setAttribute('aria-pressed', String(on));
-          }
-        });
-      }
 
       if (finePointer.matches) {
         section.addEventListener('pointermove', (e) => {
@@ -273,11 +293,23 @@ function mountQobuzLazy() {
     }
   };
 
+  // Wire visualizer controls SYNCHRONOUSLY at startup so the VERY FIRST Tab + Enter/Space or click
+  // always updates UI immediately AND boots WebGL if not yet hydrated!
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      applyButtonUI(btn.dataset.viz);
+      if (!started) start();
+    });
+  }
+  if (consoleEl) {
+    consoleEl.addEventListener('focusin', () => {
+      if (!started) start();
+    });
+  }
+
   const maybeStart = () => {
     if (!intersecting || started) return;
     if (window.scrollY < 24 && section.getBoundingClientRect().top > window.innerHeight * 0.95) return;
-    io.disconnect();
-    removeEventListener('scroll', maybeStart);
     start();
   };
 

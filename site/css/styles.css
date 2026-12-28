@@ -841,6 +841,16 @@ body.bay-3d-live .shipyard-copy {
   border-top: 1px solid var(--rule-dark);
 }
 
+@media (min-width: 861px) {
+  /* Fill the full viewport below the fixed header at document end so NO Tools & stack line is ever sliced! */
+  .contact {
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
+    display: flex;
+    align-items: center;
+  }
+}
+
 .contact-grid {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
@@ -966,7 +976,8 @@ body.bay-3d-live .shipyard-copy {
     text-shadow: 0 2px 18px rgba(10, 9, 8, 0.85), 0 1px 4px rgba(10, 9, 8, 0.9);
   }
   .bay-stop-shipyard {
-    min-height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
     display: block;
     padding: var(--header-h) 0 0;
     background: #0b0a09;
@@ -981,6 +992,18 @@ body.bay-3d-live .shipyard-copy {
     overflow: hidden;
     background: #0b0a09;
   }
+  /* Seamless top & bottom obsidian dissolves (ZERO hard horizontal seam above Shipyard on 390 & 820!) */
+  .shipyard-portrait-media::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 76px;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(180deg, #0b0a09 0%, rgba(11, 10, 9, 0.68) 38%, rgba(11, 10, 9, 0) 100%);
+  }
   .shipyard-portrait-media::after {
     content: "";
     position: absolute;
@@ -988,6 +1011,7 @@ body.bay-3d-live .shipyard-copy {
     right: 0;
     bottom: 0;
     height: 76px;
+    z-index: 3;
     pointer-events: none;
     background: linear-gradient(180deg, rgba(11, 10, 9, 0) 0%, #0b0a09 100%);
   }
@@ -996,6 +1020,14 @@ body.bay-3d-live .shipyard-copy {
     height: 100%;
     object-fit: cover;
     object-position: 50% 50%;
+  }
+  .shipyard-portrait-atmos {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
   }
   .bay-stop-shipyard .shipyard-copy,
   body.bay-3d-live .bay-stop-shipyard .shipyard-copy {
@@ -1042,6 +1074,15 @@ body.bay-3d-live .shipyard-copy {
   .cap-grid {
     grid-template-columns: 1fr;
   }
+  /* Generous breathing room above Contact heading below the fixed header on 390 px, fitting cleanly in one screen */
+  .contact {
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
+    padding: 48px 0 44px;
+  }
+  .contact-grid { gap: 28px; }
+  .contact-email { margin-top: 20px; }
+  .contact-links > div { padding: 12px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

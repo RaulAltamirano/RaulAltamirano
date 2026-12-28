@@ -37,34 +37,27 @@ vec3 aces(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
-// Sculptural viscous liquid-metal field (C-infinity smooth at origin via r^2, exact 24s seamless loop)
+// Sculptural viscous liquid-metal field (C-infinity smooth at origin via r^2, exact 24s seamless loop, streamlined trig)
 float mercuryField(vec2 q, float phase, vec2 ptr, vec4 sig) {
   vec2 p = q * 1.34 + ptr * vec2(-0.24, 0.18);
 
   vec2 w1 = vec2(
-    sin(p.y * 1.05 + phase) + 0.48 * cos(p.x * 0.88 - phase),
-    cos(p.x * 0.98 - phase) + 0.48 * sin(p.y * 0.84 + phase)
+    sin(p.y * 1.08 + phase) + 0.45 * cos(p.x * 0.90 - phase),
+    cos(p.x * 1.00 - phase) + 0.45 * sin(p.y * 0.86 + phase)
   );
-  p += w1 * (0.46 + 0.08 * sig.x);
+  p += w1 * (0.50 + 0.08 * sig.x);
 
-  vec2 w2 = vec2(
-    sin(p.y * 1.68 - phase * 2.0 + p.x * 0.60),
-    cos(p.x * 1.62 + phase - p.y * 0.56)
-  );
-  p += w2 * (0.17 + 0.04 * sig.y);
-
-  float l1 = cos(p.x * 1.30 + phase) * cos(p.y * 1.22 - phase);
-  float l2 = sin(p.x * 1.02 - p.y * 1.46 + phase) * 0.62;
-  float l3 = cos((p.x - p.y * 0.84) * 2.05 - phase * 2.0 + l1 * 0.70) * 0.30;
-  float l4 = sin((p.x * 1.35 + p.y * 1.75) + phase * 2.0) * 0.13;
+  float l1 = cos(p.x * 1.32 + phase) * cos(p.y * 1.24 - phase);
+  float l2 = sin(p.x * 1.04 - p.y * 1.48 + phase) * 0.64;
+  float l3 = cos((p.x - p.y * 0.84) * 2.08 - phase * 2.0 + l1 * 0.72) * 0.34;
 
   // Smooth concentric r^2 swell (zero derivative at origin -> ZERO cone pinch!)
   vec2 c = (q - vec2(0.28, 0.04)) - ptr * vec2(0.26, -0.18);
   float r2 = dot(c, c);
-  float ripple = cos(r2 * 1.50 - phase * 2.0) * exp(-r2 * 0.48) * (0.18 + 0.14 * sig.w);
+  float ripple = cos(r2 * 1.50 - phase * 2.0) * exp(-r2 * 0.48) * (0.20 + 0.14 * sig.w);
   float meniscus = exp(-r2 * 0.65) * (0.36 + 0.10 * sig.x);
 
-  return 0.44 * l1 + 0.30 * l2 + 0.18 * l3 + 0.08 * l4 + ripple + meniscus;
+  return 0.46 * l1 + 0.32 * l2 + 0.22 * l3 + ripple + meniscus;
 }
 
 // Crisp curved liquid-chrome studio environment dome (razor-sharp specular edges, ZERO 90-degree corners!)
@@ -187,8 +180,9 @@ void main() {
   float phaseX = q.x * freq + 0.20 * sin(phase) + uPointer.x * 0.65;
   float c1 = cos(phaseX * TAU);
   float s1 = sin(phaseX * TAU);
-  float c2 = cos(phaseX * TAU * 2.0);
-  float s2 = sin(phaseX * TAU * 2.0);
+  // Exact double-angle identities (zero extra trig calls!)
+  float c2 = 2.0 * c1 * c1 - 1.0;
+  float s2 = 2.0 * s1 * c1;
 
   float nx = -0.66 * s1 - 0.22 * s2;
   float ny = 0.12 * cos(q.y * 2.3 - phase);
@@ -291,7 +285,7 @@ void main() {
   for (int i = RIDGES - 1; i >= 0; i--) {
     float fi = float(i);
     float z = (fi + scrollPhase) / float(RIDGES);
-    float persp = pow(z, 0.85);
+    float persp = sqrt(z * sqrt(z));
     float baseY = 0.10 + 0.62 * persp;
     float elevScale = 0.45 - 0.23 * persp;
 
@@ -465,10 +459,29 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
   let last = 0;
   let onScreen = false;
   let disposed = false;
+  let qualityMul = 1.0;
+  let slowFrames = 0;
 
   function targetScale() {
-    if (isMobile) return mode === 'topo' ? 0.72 : 0.90;
-    return mode === 'topo' ? 0.80 : 0.90;
+    const base = isMobile
+      ? (mode === 'topo' ? 0.68 : mode === 'velour' ? 0.72 : 0.78)
+      : (mode === 'topo' ? 0.78 : mode === 'velour' ? 0.80 : 0.85);
+    return Math.max(0.56, base * qualityMul);
+  }
+
+  function isActuallyVisible() {
+    const r = canvas.getBoundingClientRect();
+    const headerH = document.querySelector('#site-header')?.offsetHeight || 64;
+    return r.bottom > headerH + 2 && r.top < window.innerHeight;
+  }
+
+  function adaptQuality(elapsed) {
+    if (!onScreen || qualityMul <= 0.74) return;
+    slowFrames = elapsed > (1 / 34) ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+    if (slowFrames < 18) return;
+    slowFrames = 0;
+    qualityMul = Math.max(0.74, +(qualityMul - 0.10).toFixed(2));
+    resize();
   }
 
   function resize() {
@@ -518,10 +531,15 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
   function draw(now) {
     frame = 0;
     if (disposed) return;
+    if (!isActuallyVisible()) {
+      onScreen = false;
+      return;
+    }
     const elapsed = last ? (now - last) / 1000 : 0;
     last = now;
     const dt = Math.min(elapsed || 1 / 60, 0.05);
     const paused = isPaused();
+    if (!paused && elapsed > 0) adaptQuality(elapsed);
     paint(dt, paused);
     if (!paused && onScreen && !document.hidden) {
       frame = requestAnimationFrame(draw);
@@ -532,6 +550,7 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
     cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
+    onScreen = isActuallyVisible();
     if (!onScreen || document.hidden) return;
     if (isPaused()) paint(0, true);
     else frame = requestAnimationFrame(draw);
@@ -539,13 +558,17 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
 
   const ac = new AbortController();
   document.addEventListener('visibilitychange', syncLoop, { signal: ac.signal });
+  addEventListener('scroll', () => {
+    const vis = isActuallyVisible();
+    if (vis !== onScreen) syncLoop();
+  }, { passive: true, signal: ac.signal });
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault(), { signal: ac.signal });
   canvas.addEventListener('webglcontextrestored', syncLoop, { signal: ac.signal });
 
   const io = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+    onScreen = entry.isIntersecting && isActuallyVisible();
     syncLoop();
-  }, { threshold: 0.01 });
+  }, { rootMargin: '-65px 0px 0px 0px', threshold: 0.01 });
   io.observe(canvas);
 
   const ro = new ResizeObserver(() => {
@@ -558,6 +581,9 @@ export function createQobuzVisualizer(canvas, { signalCanvas, isPaused, isMobile
   paint(0, true);
 
   return {
+    getMode() {
+      return mode;
+    },
     setMode(nextMode) {
       if (!SHADERS[nextMode] || nextMode === mode) return;
       mode = nextMode;
